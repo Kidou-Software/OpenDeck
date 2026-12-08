@@ -543,7 +543,9 @@ class Updater:
         with open(bat, "w", encoding="mbcs") as f:
             f.write('@echo off\r\n:wait\r\ntasklist /FI "PID eq %d" | find "%d" >nul && (timeout /t 1 /nobreak >nul & goto wait)\r\n'
                     '"%s" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART\r\ndel "%s"\r\ndel "%%~f0"\r\n' % (os.getpid(), os.getpid(), setup, setup))
-        subprocess.Popen(["cmd", "/c", bat], creationflags=0x00000008 | 0x00000200 | 0x08000000, close_fds=True)
+        # lancé via WMI : le script ne fait pas partie du groupe de processus d'OpenDeck, il survit donc à sa fermeture
+        ps = "Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='cmd /c \"%s\"'}" % bat
+        subprocess.run(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps], creationflags=0x08000000, timeout=30)
         threading.Timer(1.0, lambda: os._exit(0)).start()
 
     def get(self):
