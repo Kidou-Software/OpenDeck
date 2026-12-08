@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>OpenDeck — Éditeur</title>
+<style>
+  :root { --bg:#0b1016; --panel:#121a23; --panel2:#17212c; --line:#ffffff14; --text:#eef2f5; --muted:#8a97a3;
+    --accent:#4fc3c7; --err:#ff5d6c; --ok:#3ccf8e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; height:100vh; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:18px; padding:12px 20px; border-bottom:1px solid var(--line); background:var(--panel); }
+  header h1 { font-size:18px; margin:0; font-weight:600; display:flex; align-items:center; gap:10px; }
+  header h1 span { width:26px; height:26px; border-radius:7px; background:linear-gradient(135deg,var(--accent),#3a2f55); display:inline-block; }
+  .pill { background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:6px 12px; color:var(--muted); white-space:nowrap; }
+  .pill b { color:var(--text); letter-spacing:1px; }
+  .grow { flex:1; }
+  button, select, input, textarea { font:inherit; color:var(--text); }
+  button { background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:8px 14px; cursor:pointer; }
+  button:hover { border-color:#ffffff33; }
+  button.primary { background:var(--accent); color:#062326; border-color:transparent; font-weight:600; }
+  button.primary:disabled { opacity:.45; cursor:default; }
+  button.danger { color:var(--err); }
+  main { flex:1; display:flex; min-height:0; }
+  #left { flex:1; display:flex; flex-direction:column; padding:18px 22px; gap:14px; min-width:0; }
+  #tools { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  #pages { display:flex; gap:6px; flex-wrap:wrap; }
+  #pages button.on { background:var(--accent); color:#062326; font-weight:600; border-color:transparent; }
+  select, input[type=text], input[type=number], textarea { background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 9px; }
+  #stage { flex:1; display:flex; align-items:center; justify-content:center; min-height:0; }
+  #frame { background:#05080b; border-radius:26px; padding:18px; box-shadow:0 0 0 10px #1a1f25, 0 20px 60px #000a; aspect-ratio:16/10; width:min(100%, calc((100vh - 210px) * 1.6)); display:flex; }
+  #grid { flex:1; display:grid; gap:10px; }
+  .cell { border-radius:var(--r,14px); background:#1b2530; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; position:relative; overflow:hidden; padding:6px; outline:2px solid transparent; outline-offset:2px; }
+  .cell.empty { background:transparent; box-shadow:inset 0 0 0 2px #ffffff12; color:#ffffff30; font-size:26px; }
+  .cell.sel { outline-color:var(--accent); }
+  .cell.over { outline-color:#fff8; }
+  .cell .ic { font-size:calc(clamp(20px,3.6vw,44px) * var(--ics,1)); line-height:1; }
+  .cell .ic img { width:calc(clamp(24px,4vw,52px) * var(--ics,1)); height:calc(clamp(24px,4vw,52px) * var(--ics,1)); object-fit:contain; }
+  .cell .lb { display:var(--lbl,block); font-size:var(--lbs,12px); text-align:center; opacity:.9; max-height:2.6em; overflow:hidden; }
+  .cell .tag { position:absolute; top:6px; right:8px; font-size:10px; color:#fff9; }
+  aside { width:360px; background:var(--panel); border-left:1px solid var(--line); padding:18px; overflow:auto; display:flex; flex-direction:column; gap:12px; }
+  aside h2 { margin:0; font-size:15px; font-weight:600; }
+  label { display:flex; flex-direction:column; gap:5px; color:var(--muted); font-size:12px; }
+  label input[type=text], label select, label textarea { width:100%; }
+  .hint { color:var(--muted); font-size:12px; line-height:1.45; }
+  .emojis { display:flex; flex-wrap:wrap; gap:4px; }
+  .emojis button { padding:4px 6px; font-size:18px; background:transparent; border-color:transparent; }
+  .emojis button:hover { background:var(--panel2); }
+  .swatches { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .swatches button { width:26px; height:26px; padding:0; border-radius:7px; }
+  .rowb { display:flex; gap:8px; flex-wrap:wrap; }
+  .check { flex-direction:row; align-items:center; gap:8px; color:var(--text); font-size:13px; }
+  #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#000d; padding:10px 18px; border-radius:10px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #toast.show { opacity:1; }
+  input[type=range] { accent-color:var(--accent); width:100%; } input[type=checkbox] { accent-color:var(--accent); width:16px; height:16px; }
+  input[type=color] { width:44px; height:30px; padding:2px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; }
+  .empty-side { color:var(--muted); text-align:center; margin-top:40px; line-height:1.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span></span>OpenDeck</h1>
+  <div class="pill">Code d'appairage <b id="pin">······</b></div>
+  <div class="pill" id="addr">…</div>
+  <div class="pill" id="paired">…</div>
+  <button class="danger" id="unpair" title="Les pupitres devront saisir à nouveau le code">Révoquer les appareils</button>
+  <div class="grow"></div>
+  <button id="updBtn" class="primary" style="display:none"></button>
+  <button id="ver" title="Vérifier les mises à jour">v…</button>
+  <button id="export" title="Sauvegarder la configuration dans un fichier">Exporter</button>
+  <button id="import" title="Charger une configuration depuis un fichier">Importer</button>
+  <span class="hint" id="dirty"></span>
+  <button class="primary" id="save" disabled>Enregistrer</button>
+</header>
+<main>
+  <section id="left">
+    <div id="tools">
+      <div id="pages"></div>
+      <button id="addPage" title="Ajouter une page">＋ Page</button>
+      <button id="renPage">Renommer</button>
+      <button id="movL" title="Déplacer la page vers la gauche">◀</button>
+      <button id="movR" title="Déplacer la page vers la droite">▶</button>
+      <button id="delPage" class="danger">Supprimer la page</button>
+      <div class="grow"></div>
+      <button id="appear" title="Couleurs, arrondis, barre d'infos…">🎨 Apparence</button>
+      <label class="check">Grille
+        <select id="cols"></select> × <select id="rows"></select>
+      </label>
+    </div>
+    <div id="stage"><div id="frame"><div id="grid"></div></div></div>
+    <div class="hint">Clique sur une case pour la modifier · glisse un bouton pour le déplacer · Ctrl+S pour enregistrer</div>
+  </section>
+  <aside id="side"></aside>
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let cfg = null, page = 0, sel = null, dirty = false;
+
+const ACTIONS = {
+  none:    { name: "Aucune (affichage seul)", fields: [] },
+  media:   { name: "Touche multimédia", fields: [["key", "Touche", "select", [["play_pause","Lecture / Pause"],["next","Suivant"],["prev","Précédent"],["stop","Stop"],["vol_up","Volume +"],["vol_down","Volume −"],["mute","Muet"]]]] },
+  hotkey:  { name: "Raccourci clavier", fields: [["keys", "Raccourci", "text", "ex. ctrl+shift+esc, win+d, alt+f4, f5"]] },
+  text:    { name: "Taper du texte", fields: [["text", "Texte", "textarea", "Le texte est tapé dans la fenêtre active"]] },
+  launch:  { name: "Lancer un programme / fichier", fields: [["path", "Chemin", "text", "ex. C:\\Program Files\\…\\app.exe ou notepad.exe"], ["args", "Arguments (facultatif)", "text", ""]] },
+  url:     { name: "Ouvrir un site web", fields: [["url", "Adresse", "text", "https://…"]] },
+  command: { name: "Commande PowerShell / cmd", fields: [["cmd", "Commande", "textarea", "ex. Start-Process spotify:"], ["shell", "Interpréteur", "select", [["powershell","PowerShell"],["cmd","cmd.exe"]]], ["visible", "Afficher la fenêtre", "check"]] },
+  system:  { name: "Système", fields: [["op", "Opération", "select", [["lock","Verrouiller la session"],["sleep","Mettre en veille"],["restart","Redémarrer"],["shutdown","Éteindre"]]]] },
+  page:    { name: "Aller à une page", fields: [["page", "Page", "page"]] },
+};
+const LIVE = [["", "Aucune"], ["cpu", "Processeur"], ["ram", "Mémoire vive"], ["gpu", "Carte graphique (NVIDIA)"], ["net", "Débit réseau"], ["disk", "Disque système"], ["time", "Heure et date"], ["uptime", "Temps depuis le démarrage"], ["battery", "Batterie"]];
+const EMOJIS = "⏯️ ⏮️ ⏭️ ⏹️ 🔉 🔊 🔇 🎵 🎧 🎮 🎬 📺 🌐 📁 📝 🔢 📸 🖥️ 💻 ⚙️ 🔒 🌙 🔄 🔌 🚀 💬 📧 📅 🗂️ 📈 💾 📶 🗄️ 🕒 ⭐ ❤️ 🔥 ⚡ ✅ ❌ ⬅️ ➡️ 🏠 🎤 📷 🖨️ 🛒 🗑️ 💡".split(" ");
+const COLORS = ["#1b2530", "#2b3a55", "#24404a", "#3a2f55", "#553a2f", "#5a2b2b", "#6b2222", "#2f553a", "#55502f", "#2f4f55", "#4a2450", "#333333"];
+
+/* ---------- utilitaires ---------- */
+const esc = (t) => { const s = document.createElement("span"); s.textContent = t == null ? "" : t; return s.innerHTML; };
+let tt; function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2400); }
+function setDirty(v = true) { dirty = v; $("save").disabled = !v; $("dirty").textContent = v ? "Modifications non enregistrées" : ""; }
+function iconHtml(icon) { if (!icon) return ""; if (/^(data:|https?:)/.test(icon)) return '<img src="' + icon.replace(/"/g, "&quot;") + '">'; return esc(icon); }
+const btns = () => cfg.pages[page].buttons;
+const THEME = { bg: "#0b1016", accent: "#4fc3c7", radius: 18, gap: 14, labels: true, labelSize: 15, iconSize: 100,
+  bar: true, barNet: true, barClock: true, tabs: true };
+const theme = () => (cfg.theme = Object.assign({}, THEME, cfg.theme || {}));
+function fit() { cfg.pages.forEach((p) => { const n = cfg.cols * cfg.rows; p.buttons = p.buttons.slice(0, n); while (p.buttons.length < n) p.buttons.push(null); }); }
+
+/* ---------- chargement ---------- */
+async function load() {
+  cfg = await (await fetch("/api/config")).json(); delete cfg.revision; fit();
+  const info = await (await fetch("/api/info")).json();
+  $("pin").textContent = info.pin;
+  $("addr").textContent = info.ips.length ? "Tablette : http://" + info.ips[0] + ":" + info.port + "/deck" : "Pas de réseau local";
+  $("addr").title = info.ips.map((ip) => "http://" + ip + ":" + info.port + "/deck").join("\n") + "\n\nConfiguration : " + info.config_file;
+  $("paired").textContent = info.paired + " appareil(s) appairé(s) en Wi-Fi";
+  for (const [id, max, min] of [["cols", 8, 2], ["rows", 6, 1]]) {
+    $(id).innerHTML = ""; for (let i = min; i <= max; i++) $(id).add(new Option(i, i));
+  }
+  $("cols").value = cfg.cols; $("rows").value = cfg.rows;
+  const m = /b=(\d+)/.exec(location.hash); if (m && btns()[+m[1]]) sel = +m[1];
+  render();
+}
+
+/* ---------- rendu ---------- */
+function render() {
+  const pg = $("pages"); pg.innerHTML = "";
+  cfg.pages.forEach((p, i) => { const b = document.createElement("button"); b.textContent = p.name; if (i === page) b.className = "on";
+    b.onclick = () => { page = i; sel = null; render(); }; pg.appendChild(b); });
+  const g = $("grid");
+  g.style.gridTemplateColumns = "repeat(" + cfg.cols + ",1fr)"; g.style.gridTemplateRows = "repeat(" + cfg.rows + ",1fr)";
+  g.innerHTML = "";
+  const th = theme(), k = $("frame").clientWidth / 1280;              // aperçu à l'échelle de la tablette
+  $("frame").style.background = th.bg;
+  g.style.gap = Math.max(3, th.gap * k * 1.4) + "px";
+  document.documentElement.style.setProperty("--r", Math.max(0, th.radius * k * 1.4) + "px");
+  document.documentElement.style.setProperty("--lbl", th.labels ? "block" : "none");
+  document.documentElement.style.setProperty("--lbs", Math.max(9, th.labelSize * k) + "px");
+  document.documentElement.style.setProperty("--ics", th.iconSize / 100);
+  btns().forEach((b, i) => {
+    const c = document.createElement("div");
+    c.className = "cell" + (b ? "" : " empty") + (sel === i ? " sel" : "");
+    if (b) {
+      c.style.background = b.color || "#1b2530";
+      c.innerHTML = '<div class="ic">' + iconHtml(b.icon) + '</div><div class="lb">' + esc(b.label) + '</div>' +
+        (b.live ? '<span class="tag">● direct</span>' : b.confirm ? '<span class="tag">confirmation</span>' : "");
+      c.draggable = true;
+    } else c.textContent = "+";
+    c.onclick = () => { if (!btns()[i]) { btns()[i] = { label: "Nouveau", icon: "⭐", color: "#2b3a55", action: { type: "none" } }; setDirty(); }
+      sel = i; render(); };
+    c.ondragstart = (e) => { e.dataTransfer.setData("text/plain", i); };
+    c.ondragover = (e) => { e.preventDefault(); c.classList.add("over"); };
+    c.ondragleave = () => c.classList.remove("over");
+    c.ondrop = (e) => { e.preventDefault(); const from = +e.dataTransfer.getData("text/plain"); if (from === i) return render();
+      const a = btns(); [a[from], a[i]] = [a[i], a[from]]; sel = i; setDirty(); render(); };
+    g.appendChild(c);
+  });
+  side();
+}
+
+function side() {
+  const s = $("side"), b = sel != null ? btns()[sel] : null;
+  if (!b) return appearance(s);
+  const a = b.action || (b.action = { type: "none" });
+  let h = '<h2>Bouton</h2>' +
+    '<label>Nom<input type="text" id="f_label" value="' + esc(b.label) + '"></label>' +
+    '<label>Icône (émoji ou image)<div class="rowb"><input type="text" id="f_icon" style="flex:1" value="' + (/^data:/.test(b.icon || "") ? "" : esc(b.icon)) + '" placeholder="' + (/^data:/.test(b.icon || "") ? "image importée" : "") + '"><button id="f_img">Image…</button></div></label>' +
+    '<div class="emojis">' + EMOJIS.map((e) => '<button data-e="' + e + '">' + e + '</button>').join("") + '</div>' +
+    '<label>Couleur<div class="swatches">' + COLORS.map((c) => '<button data-c="' + c + '" style="background:' + c + '"></button>').join("") +
+    '<input type="color" id="f_color" value="' + (b.color || "#1b2530") + '"></div></label>' +
+    '<h2 style="margin-top:6px">Action</h2>' +
+    '<label>Type<select id="f_type">' + Object.entries(ACTIONS).map(([k, v]) => '<option value="' + k + '"' + (k === a.type ? " selected" : "") + '>' + v.name + '</option>').join("") + '</select></label>';
+  for (const [key, title, kind, extra] of ACTIONS[a.type].fields) {
+    const v = a[key] == null ? "" : a[key];
+    if (kind === "select") h += '<label>' + title + '<select data-k="' + key + '">' + extra.map(([val, n]) => '<option value="' + val + '"' + (val === v ? " selected" : "") + '>' + n + '</option>').join("") + '</select></label>';
+    else if (kind === "page") h += '<label>' + title + '<select data-k="' + key + '" data-num="1">' + cfg.pages.map((p, i) => '<option value="' + i + '"' + (i === +v ? " selected" : "") + '>' + esc(p.name) + '</option>').join("") + '</select></label>';
+    else if (kind === "textarea") h += '<label>' + title + '<textarea data-k="' + key + '" rows="3" placeholder="' + esc(extra) + '">' + esc(v) + '</textarea></label>';
+    else if (kind === "check") h += '<label class="check"><input type="checkbox" data-k="' + key + '"' + (v ? " checked" : "") + '>' + title + '</label>';
+    else h += '<label>' + title + '<input type="text" data-k="' + key + '" value="' + esc(v) + '" placeholder="' + esc(extra) + '"></label>';
+  }
+  h += '<label class="check"><input type="checkbox" id="f_confirm"' + (b.confirm ? " checked" : "") + '>Demander confirmation sur la tablette</label>' +
+    '<h2 style="margin-top:6px">Affichage en direct</h2>' +
+    '<label>Info du PC affichée sur le bouton<select id="f_live">' + LIVE.map(([k, n]) => '<option value="' + k + '"' + (k === (b.live || "") ? " selected" : "") + '>' + n + '</option>').join("") + '</select></label>' +
+    '<div class="rowb" style="margin-top:8px"><button id="f_test">▶ Tester sur ce PC</button><button id="f_dup">Dupliquer</button><button id="f_del" class="danger">Supprimer</button></div>' +
+    '<div class="hint">Le test lance vraiment l\'action sur ce PC (sauf « Aller à une page »).</div>';
+  s.innerHTML = h;
+
+  const ch = () => { setDirty(); renderGridOnly(); };
+  $("f_label").oninput = (e) => { b.label = e.target.value; ch(); };
+  $("f_icon").oninput = (e) => { b.icon = e.target.value; ch(); };
+  s.querySelectorAll("[data-e]").forEach((x) => x.onclick = () => { b.icon = x.dataset.e; $("f_icon").value = b.icon; ch(); });
+  s.querySelectorAll("[data-c]").forEach((x) => x.onclick = () => { b.color = x.dataset.c; $("f_color").value = b.color; ch(); });
+  $("f_color").oninput = (e) => { b.color = e.target.value; ch(); };
+  $("f_type").onchange = (e) => { b.action = { type: e.target.value }; for (const [k, , kind, extra] of ACTIONS[b.action.type].fields) if (kind === "select") b.action[k] = extra[0][0]; else if (kind === "page") b.action[k] = 0; setDirty(); render(); };
+  s.querySelectorAll("[data-k]").forEach((x) => {
+    const upd = () => { a[x.dataset.k] = x.type === "checkbox" ? x.checked : x.dataset.num ? +x.value : x.value; setDirty(); };
+    x.oninput = upd; x.onchange = upd;
+  });
+  $("f_confirm").onchange = (e) => { b.confirm = e.target.checked || undefined; ch(); };
+  $("f_live").onchange = (e) => { b.live = e.target.value || undefined; ch(); };
+  $("f_img").onclick = pickImage;
+  $("f_test").onclick = async () => {
+    const r = await fetch("/api/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: b.action }) });
+    const j = await r.json(); toast(j.ok ? "Action exécutée" : "Erreur : " + j.error);
+  };
+  $("f_dup").onclick = () => { const i = btns().indexOf(null); if (i < 0) return toast("Plus de case libre sur cette page");
+    btns()[i] = JSON.parse(JSON.stringify(b)); sel = i; setDirty(); render(); };
+  $("f_del").onclick = () => { btns()[sel] = null; sel = null; setDirty(); render(); };
+}
+function renderGridOnly() { const keep = sel; const s = $("side"); const scroll = s.scrollTop; const active = document.activeElement && document.activeElement.id;
+  // re-render the grid without touching the side panel
+  const g = $("grid"); const b = btns()[keep]; const c = g.children[keep]; if (!c || !b) return;
+  c.style.background = b.color || "#1b2530";
+  c.innerHTML = '<div class="ic">' + iconHtml(b.icon) + '</div><div class="lb">' + esc(b.label) + '</div>' +
+    (b.live ? '<span class="tag">● direct</span>' : b.confirm ? '<span class="tag">confirmation</span>' : "");
+  s.scrollTop = scroll; if (active && $(active)) $(active).focus(); }
+
+/* ---------- apparence générale ---------- */
+function appearance(s) {
+  const th = theme();
+  const color = (k, t) => '<label>' + t + '<div class="swatches"><input type="color" data-t="' + k + '" value="' + th[k] + '"><span class="hint">' + th[k] + '</span></div></label>';
+  const range = (k, t, min, max, unit) => '<label>' + t + ' <b data-v="' + k + '" style="color:var(--text)">' + th[k] + unit + '</b><input type="range" data-t="' + k + '" data-unit="' + unit + '" min="' + min + '" max="' + max + '" value="' + th[k] + '"></label>';
+  const check = (k, t) => '<label class="check"><input type="checkbox" data-t="' + k + '"' + (th[k] ? " checked" : "") + '>' + t + '</label>';
+  s.innerHTML = '<h2>🎨 Apparence du pupitre</h2>' +
+    '<div class="hint">Clique sur une case de la grille pour modifier un bouton. Tout s\'applique à la tablette dès que tu enregistres.</div>' +
+    color("bg", "Fond") + color("accent", "Couleur d'accent (jauges, onglet actif)") +
+    range("radius", "Arrondi des boutons", 0, 40, " px") + range("gap", "Espace entre les boutons", 2, 30, " px") +
+    range("iconSize", "Taille des icônes", 50, 160, " %") + range("labelSize", "Taille des noms", 10, 26, " px") +
+    check("labels", "Afficher le nom sous les icônes") +
+    '<h2 style="margin-top:6px">Barre du haut</h2>' +
+    check("bar", "Afficher la barre d'infos du PC") + check("barNet", "Débit réseau") + check("barClock", "Horloge") +
+    check("tabs", "Afficher les onglets de pages en bas") +
+    '<h2 style="margin-top:6px">Configuration</h2>' +
+    '<div class="rowb"><button id="t_reset">Couleurs par défaut</button><button id="t_blank" class="danger">Repartir de zéro</button></div>' +
+    '<div class="hint">« Repartir de zéro » vide toutes les pages pour construire ton pupitre toi-même (pense à exporter avant).</div>';
+  s.querySelectorAll("[data-t]").forEach((x) => x.oninput = () => {
+    const k = x.dataset.t;
+    th[k] = x.type === "checkbox" ? x.checked : x.type === "range" ? +x.value : x.value;
+    const v = s.querySelector('[data-v="' + k + '"]'); if (v) v.textContent = x.value + x.dataset.unit;
+    if (x.type === "color") x.nextElementSibling.textContent = x.value;
+    setDirty(); render();
+  });
+  $("t_reset").onclick = () => { cfg.theme = Object.assign({}, THEME); setDirty(); render(); };
+  $("t_blank").onclick = () => { if (!confirm("Supprimer toutes les pages et tous les boutons ?")) return;
+    cfg.pages = [{ name: "Accueil", buttons: [] }]; fit(); page = 0; sel = null; setDirty(); render(); };
+}
+
+function pickImage() {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return;
+    const img = new Image(); img.onload = () => {
+      const S = 160, cv = document.createElement("canvas"); cv.width = cv.height = S;
+      const k = Math.min(S / img.width, S / img.height), w = img.width * k, h = img.height * k;
+      cv.getContext("2d").drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+      btns()[sel].icon = cv.toDataURL("image/png"); setDirty(); render(); URL.revokeObjectURL(img.src);
+    }; img.src = URL.createObjectURL(f);
+  };
+  inp.click();
+}
+
+/* ---------- pages, grille, enregistrement ---------- */
+$("addPage").onclick = () => { const n = prompt("Nom de la nouvelle page :", "Page " + (cfg.pages.length + 1)); if (!n) return;
+  cfg.pages.push({ name: n, buttons: [] }); fit(); page = cfg.pages.length - 1; sel = null; setDirty(); render(); };
+$("renPage").onclick = () => { const n = prompt("Nouveau nom :", cfg.pages[page].name); if (!n) return; cfg.pages[page].name = n; setDirty(); render(); };
+function movePage(d) {
+  const j = page + d; if (j < 0 || j >= cfg.pages.length) return;
+  [cfg.pages[page], cfg.pages[j]] = [cfg.pages[j], cfg.pages[page]];
+  // les boutons « Aller à une page » suivent le déplacement
+  cfg.pages.forEach((p) => p.buttons.forEach((b) => { if (b && b.action && b.action.type === "page") {
+    if (b.action.page === page) b.action.page = j; else if (b.action.page === j) b.action.page = page; } }));
+  page = j; setDirty(); render();
+}
+$("movL").onclick = () => movePage(-1);
+$("movR").onclick = () => movePage(1);
+$("appear").onclick = () => { sel = null; render(); };
+$("export").onclick = () => {
+  const data = JSON.stringify({ opendeck: 1, cols: cfg.cols, rows: cfg.rows, theme: cfg.theme, pages: cfg.pages }, null, 1);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+  a.download = "opendeck-config.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("import").onclick = () => {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+  inp.onchange = async () => {
+    try {
+      const d = JSON.parse(await inp.files[0].text());
+      if (!Array.isArray(d.pages) || !d.pages.length) throw new Error("fichier sans pages");
+      if (!confirm("Remplacer le pupitre actuel par ce fichier ?")) return;
+      cfg.cols = +d.cols || 5; cfg.rows = +d.rows || 3; cfg.theme = d.theme || {}; cfg.pages = d.pages;
+      fit(); page = 0; sel = null; $("cols").value = cfg.cols; $("rows").value = cfg.rows; setDirty(); render();
+      toast("Configuration importée — clique sur Enregistrer");
+    } catch (e) { toast("Fichier invalide : " + e.message); }
+  };
+  inp.click();
+};
+window.addEventListener("resize", () => cfg && render());
+
+/* ---------- mises à jour du PC ---------- */
+function showUpdate(u) {
+  $("ver").textContent = "v" + u.current;
+  $("ver").title = u.error ? "Vérification impossible : " + u.error : "À jour" + (u.checked ? " (vérifié à " + u.checked + ")" : "") + " — clique pour revérifier";
+  const b = $("updBtn");
+  if (u.available) { b.style.display = ""; b.textContent = u.installing ? "Installation…" : "⬆ Mettre à jour (v" + u.latest + ")"; }
+  else b.style.display = "none";
+  showUpdate.last = u;
+}
+async function pollUpdate() { try { showUpdate(await (await fetch("/api/update")).json()); } catch (e) {} }
+$("ver").onclick = async () => { $("ver").textContent = "…"; showUpdate(await (await fetch("/api/update/check", { method: "POST", body: "{}" })).json());
+  const u = showUpdate.last; toast(u.error ? "Vérification impossible : " + u.error : u.available ? "Nouvelle version : v" + u.latest : "OpenDeck est à jour"); };
+$("updBtn").onclick = async () => {
+  const u = showUpdate.last; if (!u || !u.available) return;
+  if (dirty) return toast("Enregistre tes modifications avant de mettre à jour");
+  if (!confirm("Installer OpenDeck v" + u.latest + " ?\n\n" + (u.notes || "") + "\n\nOpenDeck va redémarrer.")) return;
+  $("updBtn").textContent = "Téléchargement…";
+  const j = await (await fetch("/api/update/install", { method: "POST", body: "{}" })).json();
+  if (!j.ok) { toast("Erreur : " + j.error); return pollUpdate(); }
+  toast("OpenDeck redémarre…");
+  const wait = setInterval(async () => { try { const p = await (await fetch("/api/ping")).json();
+    if (p.version !== u.current) { clearInterval(wait); location.reload(); } } catch (e) {} }, 2000);
+};
+pollUpdate(); setInterval(pollUpdate, 60000);
+$("delPage").onclick = () => { if (cfg.pages.length < 2) return toast("Il faut garder au moins une page");
+  if (!confirm("Supprimer la page « " + cfg.pages[page].name + " » et ses boutons ?")) return;
+  cfg.pages.splice(page, 1); page = Math.max(0, page - 1); sel = null; setDirty(); render(); };
+$("cols").onchange = $("rows").onchange = () => {
+  const nc = +$("cols").value, nr = +$("rows").value, lost = cfg.pages.some((p) => p.buttons.slice(nc * nr).some(Boolean) || p.buttons.some((b, i) => b && i % cfg.cols >= nc));
+  if (lost && !confirm("Certains boutons sortiront de la grille et seront supprimés. Continuer ?")) { $("cols").value = cfg.cols; $("rows").value = cfg.rows; return; }
+  cfg.pages.forEach((p) => { const out = []; for (let r = 0; r < nr; r++) for (let c = 0; c < nc; c++) out.push(r < cfg.rows && c < cfg.cols ? p.buttons[r * cfg.cols + c] || null : null); p.buttons = out; });
+  cfg.cols = nc; cfg.rows = nr; sel = null; setDirty(); render(); };
+async function save() {
+  const r = await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg) });
+  const j = await r.json(); if (j.ok) { setDirty(false); toast("Enregistré — la tablette se met à jour"); } else toast("Erreur : " + j.error);
+}
+$("save").onclick = save;
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); if (dirty) save(); } });
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+$("unpair").onclick = async () => { if (!confirm("Révoquer tous les appareils appairés en Wi-Fi ? Ils devront ressaisir le code.")) return;
+  await fetch("/api/unpair", { method: "POST", body: "{}" }); load(); toast("Appareils révoqués"); };
+load();
+</script>
+</body>
+</html>

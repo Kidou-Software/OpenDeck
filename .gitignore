@@ -1,0 +1,22 @@
+# Compilation
+dist/
+build-pc/
+android/build/
+android/*.apk
+*.idsig
+*.spec
+__pycache__/
+*.pyc
+
+# Clé de signature de l'APK : ne jamais publier
+*.keystore
+*.jks
+
+# Divers
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# Mot de passe de la clé de signature
+keystore.pass
