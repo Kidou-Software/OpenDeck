@@ -1,5 +1,30 @@
 # Journal des versions
 
+## 1.1.0
+
+Grosse mise à jour : OpenDeck devient une vraie application Windows, avec des intégrations façon Stream Deck.
+
+**À télécharger :** `OpenDeck-Setup.exe` (PC, installateur) et `OpenDeck.apk` (tablette). Guide complet en PDF : `OpenDeck-Guide.pdf`.
+
+PC
+- Vraie application Windows : fenêtre dédiée, icône dans la zone de notification (fermer la fenêtre laisse OpenDeck actif pour la tablette), lancement au démarrage de Windows.
+- Installateur, sans droits administrateur ; les mises à jour suivantes s'installent toutes seules.
+- Éditeur repensé : bibliothèque d'actions à glisser sur les touches, styles (dégradé, image de fond, couleur du texte), boutons à deux états, actions enchaînées, capture des raccourcis clavier.
+- Intégrations :
+  - morceau en cours avec la pochette (Spotify, navigateurs, VLC… tout lecteur du panneau média de Windows) ;
+  - YouTube Music avec **Pear Desktop** (lecture, j'aime, aléatoire, volume…) ;
+  - **OBS Studio** (stream, enregistrement, scènes, sources, replay, caméra virtuelle) ;
+  - **Discord** (micro, sourdine), volume par application, effets sonores, webhooks.
+- Les touches s'allument selon l'état réel : en direct, enregistrement, scène active, son coupé, lecture en cours, titre aimé.
+
+Tablette
+- Animation de démarrage (la même que sur le PC).
+- Changement de page en glissant le doigt, indicateur de page discret.
+- Animations quand une touche est ajoutée, supprimée ou modifiée.
+
+Documentation
+- Guide complet : installation, connexion, éditeur, intégrations, dépannage. Avertissement **Smart App Control** pour Windows 11.
+
 ## 1.0.0
 
 Première version.

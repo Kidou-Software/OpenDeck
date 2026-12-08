@@ -27,7 +27,7 @@ import psutil
 
 import integrations
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 UPDATE_REPO = os.environ.get("OPENDECK_REPO", "Kidou-Software/OpenDeck")   # dépôt GitHub qui publie les versions
 HTTP_PORT = 8765
 UDP_PORT = 8766
