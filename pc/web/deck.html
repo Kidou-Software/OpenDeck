@@ -5,71 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0b1016">
 <title>OpenDeck</title>
+<link rel="stylesheet" href="/static/brand.css">
+<link rel="stylesheet" href="/static/keys.css">
 <style>
-  :root {
-    --bg: #0b1016; --panel: #121a23; --text: #eef2f5; --muted: #8a97a3; --ok: #3ccf8e; --err: #ff5d6c;
-    --accent: #4fc3c7; --gap: 14px; --radius: 18px;
-  }
+  :root { --bg: #0b1016; --panel: #121a23; --text: #eef2f5; --muted: #8a97a3; --ok: #3ccf8e; --err: #ff5d6c;
+    --accent: #4fc3c7; --gap: 14px; --radius: 18px; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; -webkit-user-select: none; }
-  #app { display: flex; flex-direction: column; height: 100%; padding: 14px 18px 16px; gap: var(--gap); }
+  #app { display: flex; flex-direction: column; height: 100%; padding: 12px 18px 22px; gap: var(--gap); }
 
-  /* barre d'infos */
   #bar { display: flex; align-items: center; gap: 22px; font-size: 15px; color: var(--muted); min-height: 30px; }
-  #bar .host { color: var(--text); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
-  #bar .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--err); box-shadow: 0 0 8px var(--err); }
+  #bar .host { color: var(--text); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 9px; }
+  #bar .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--err); box-shadow: 0 0 8px var(--err); transition: background .3s, box-shadow .3s; }
   #bar .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
   #bar .m { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
   #bar .m b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
   #bar .mini { width: 46px; height: 5px; border-radius: 3px; background: #ffffff1a; overflow: hidden; }
   #bar .mini i { display: block; height: 100%; background: var(--accent); transition: width .6s; }
   #bar .spacer { flex: 1; }
-  #bar .upd { border: 0; -webkit-appearance: none; background: var(--accent); color: #062326; font-weight: 600;
-    font-size: 14px; padding: 7px 14px; border-radius: 999px; }
+  #bar .live-pill { background: #ff4d5e; color: #fff; font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 999px; letter-spacing: .5px; display: none; }
   #bar .clock { color: var(--text); font-size: 20px; font-weight: 300; font-variant-numeric: tabular-nums; }
+  #bar .upd { border: 0; -webkit-appearance: none; background: var(--accent); color: #062326; font-weight: 600; font-size: 14px; padding: 7px 14px; border-radius: 999px; }
 
-  /* grille */
-  #grid { flex: 1; display: grid; gap: var(--gap); min-height: 0; }
-  .btn { position: relative; border-radius: var(--radius); background: #1b2530; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 8px; padding: 10px; overflow: hidden;
-    box-shadow: inset 0 1px 0 #ffffff14, 0 4px 14px #0006; transition: transform .08s, filter .08s; }
-  .btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background: linear-gradient(180deg, #ffffff10, transparent 45%); }
-  .btn.empty { background: transparent; box-shadow: inset 0 0 0 2px #ffffff0a; }
-  .btn.down { transform: scale(.94); filter: brightness(1.25); }
-  .btn .ic { font-size: clamp(30px, 7vh, 64px); line-height: 1; }
-  .btn .ic img { width: clamp(36px, 9vh, 80px); height: clamp(36px, 9vh, 80px); object-fit: contain; }
-  .btn .lb { font-size: clamp(12px, 2.1vh, 17px); text-align: center; color: #e8edf1; opacity: .92;
-    overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .btn .val { font-size: clamp(18px, 4.4vh, 38px); font-weight: 300; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .btn .sub { font-size: clamp(11px, 1.8vh, 14px); color: var(--muted); white-space: nowrap; }
-  .btn.live .ic { font-size: clamp(18px, 3.4vh, 30px); }
-  .btn .gauge { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--accent); opacity: .85; transition: width .6s; }
-  .btn.flash-ok { animation: ok .5s; } .btn.flash-err { animation: err .7s; }
-  @keyframes ok { 0% { box-shadow: inset 0 0 0 3px var(--ok); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
-  @keyframes err { 0%, 60% { box-shadow: inset 0 0 0 3px var(--err); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
+  #viewport { flex: 1; min-height: 0; position: relative; overflow: hidden; margin: 0 -18px; padding: 0 18px; }
+  #grid { height: 100%; display: grid; gap: var(--gap); will-change: transform; touch-action: none; }
+  #grid.anim { transition: transform .32s cubic-bezier(.2, .8, .2, 1), opacity .32s ease; }
 
-  /* pages */
-  #tabs { display: flex; justify-content: center; gap: 10px; }
-  #tabs:empty { display: none; }
-  #tabs button { border: 0; -webkit-appearance: none; appearance: none; background-color: rgba(255,255,255,.07); color: var(--muted); padding: 9px 20px; border-radius: 999px; font-size: 15px; }
-  #tabs button.on { background: var(--accent); color: #062326; font-weight: 600; }
+  /* indicateur de page : petits points, discrets (masqués après un instant si l'option est désactivée) */
+  #dots { position: fixed; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; gap: 7px; padding: 5px 9px;
+    border-radius: 999px; background: #0006; transition: opacity .5s ease; pointer-events: none; }
+  #dots.hide { opacity: 0; }
+  #dots i { width: 7px; height: 7px; border-radius: 4px; background: #ffffff40; transition: width .3s ease, background .3s ease; }
+  #dots i.on { width: 20px; background: var(--accent); }
+  #pname { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.9); font-size: 28px; font-weight: 600;
+    background: #000a; padding: 12px 26px; border-radius: 16px; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; z-index: 5; }
+  #pname.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
-  /* fenêtres */
   .overlay { position: fixed; inset: 0; background: #000b; display: none; align-items: center; justify-content: center; z-index: 10; }
-  .overlay.show { display: flex; }
+  .overlay.show { display: flex; animation: fade .18s ease; }
+  @keyframes fade { from { opacity: 0; } }
   .card { background: var(--panel); border-radius: 22px; padding: 28px 32px; min-width: 360px; text-align: center; box-shadow: 0 20px 60px #000a; }
   .card h2 { margin: 0 0 6px; font-weight: 500; } .card p { color: var(--muted); margin: 0 0 18px; }
   .row { display: flex; gap: 12px; justify-content: center; }
-  .card button { border: 0; border-radius: 14px; padding: 14px 26px; font-size: 17px; background: #ffffff14; color: var(--text); }
+  .card button { border: 0; -webkit-appearance: none; border-radius: 14px; padding: 14px 26px; font-size: 17px; background: #ffffff14; color: var(--text); }
   .card button.primary { background: var(--accent); color: #062326; font-weight: 600; }
   .card button.danger { background: var(--err); color: #fff; font-weight: 600; }
   #pin { font-size: 40px; letter-spacing: 12px; margin: 6px 0 16px; min-height: 52px; font-variant-numeric: tabular-nums; }
   .pad { display: grid; grid-template-columns: repeat(3, 84px); gap: 10px; justify-content: center; margin-bottom: 14px; }
   .pad button { padding: 18px 0; font-size: 24px; }
   #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #000d; padding: 10px 18px;
-    border-radius: 12px; font-size: 15px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+    border-radius: 12px; font-size: 15px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 20; }
   #toast.show { opacity: 1; }
 </style>
 </head>
@@ -80,155 +66,200 @@
     <span class="m">CPU <b id="cpu">–</b><span class="mini"><i id="cpuBar" style="width:0"></i></span></span>
     <span class="m">RAM <b id="ram">–</b><span class="mini"><i id="ramBar" style="width:0"></i></span></span>
     <span class="m" id="gpuBox" style="display:none">GPU <b id="gpu">–</b></span>
-    <span class="m">↓ <b id="down">–</b> ↑ <b id="up">–</b></span>
+    <span class="m" id="netBox">↓ <b id="down">–</b> ↑ <b id="up">–</b></span>
     <span class="spacer"></span>
+    <span class="live-pill" id="livePill">● EN DIRECT</span>
     <button class="upd" id="upd" style="display:none"></button>
     <span class="clock" id="clock"></span>
   </div>
-  <div id="grid"></div>
-  <div id="tabs"></div>
+  <div id="viewport"><div id="grid"></div></div>
+  <div id="dots"></div>
+  <div id="pname"></div>
 </div>
 
-<div class="overlay" id="confirm">
-  <div class="card">
-    <h2 id="cTitle">Confirmer ?</h2>
-    <p>Cette action agit directement sur le PC.</p>
-    <div class="row"><button id="cNo">Annuler</button><button class="danger" id="cYes">Confirmer</button></div>
-  </div>
-</div>
+<div class="overlay" id="confirm"><div class="card">
+  <h2 id="cTitle">Confirmer ?</h2><p>Cette action agit directement sur le PC.</p>
+  <div class="row"><button id="cNo">Annuler</button><button class="danger" id="cYes">Confirmer</button></div>
+</div></div>
 
-<div class="overlay" id="pair">
-  <div class="card">
-    <h2>Appairer ce pupitre</h2>
-    <p>Saisis le code affiché dans l'éditeur OpenDeck du PC.</p>
-    <div id="pin"></div>
-    <div class="pad" id="pad"></div>
-    <div class="row"><button id="pClear">Effacer</button><button class="primary" id="pOk">Valider</button></div>
-  </div>
-</div>
+<div class="overlay" id="pair"><div class="card">
+  <h2>Appairer cette tablette</h2><p>Saisis le code affiché dans OpenDeck sur le PC.</p>
+  <div id="pin"></div><div class="pad" id="pad"></div>
+  <div class="row"><button id="pClear">Effacer</button><button class="primary" id="pOk">Valider</button></div>
+</div></div>
 <div id="toast"></div>
 
+<script src="/static/brand.js"></script>
+<script src="/static/keys.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
 const LS = window.localStorage;
 let token = LS.getItem("opendeck_token") || "";
-let cfg = null, page = +(LS.getItem("opendeck_page") || 0), stats = null, revision = -1, es = null;
+let cfg = null, page = +(LS.getItem("opendeck_page") || 0), live = {}, revision = -1, es = null, lastSeen = Date.now();
+const nf1 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+ODSplash.show();
 
 const api = (path, opts = {}) => fetch(path, Object.assign({}, opts, {
   headers: Object.assign({ "Content-Type": "application/json", "X-OpenDeck-Token": token }, opts.headers || {})
 }));
+const ctxFor = (i) => ({ live, toggles: live.toggles || {}, key: page + ":" + i,
+  artUrl: (rev) => "/api/media/art?r=" + rev + "&token=" + encodeURIComponent(token) });
 
-/* ---------- formats ---------- */
-const nf1 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
-function bytes(n) {
-  if (n == null) return "–";
-  const u = ["o", "Ko", "Mo", "Go", "To"]; let i = 0;
-  while (n >= 1000 && i < u.length - 1) { n /= 1024; i++; }
-  return nf1.format(n) + " " + u[i];
-}
-function rate(n) { return bytes(n) + "/s"; }
-function dur(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-  return d ? d + " j " + h + " h" : h + " h " + String(m).padStart(2, "0"); }
-
-/* ---------- toast ---------- */
+function bytes(n) { const u = ["o", "Ko", "Mo", "Go", "To"]; let i = 0; while (n >= 1000 && i < u.length - 1) { n /= 1024; i++; } return nf1.format(n) + " " + u[i]; }
 let toastT;
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
 
-/* ---------- configuration ---------- */
+/* ---------- configuration et thème ---------- */
 async function loadConfig() {
   const r = await api("/api/config");
   if (r.status === 401) { showPair(); return false; }
+  const old = cfg;
   cfg = await r.json(); revision = cfg.revision;
   if (page >= cfg.pages.length) page = 0;
-  applyTheme(); render(); checkAppUpdate(); return true;
-}
-
-/* ---------- mise à jour de l'appli tablette (APK fourni par le PC) ---------- */
-async function checkAppUpdate() {
-  if (!window.OpenDeckApp) return;                     // ouvert dans un navigateur : rien à faire
-  try {
-    const a = await (await api("/api/app")).json(), have = window.OpenDeckApp.versionCode();
-    const b = $("upd");
-    if (a.url && a.versionCode > have) {
-      b.textContent = "⬆ Mettre à jour l'appli (v" + a.versionName + ")"; b.style.display = "";
-      b.onclick = () => window.OpenDeckApp.install(a.url + "?token=" + encodeURIComponent(token));
-    } else b.style.display = "none";
-  } catch (e) { /* pas grave */ }
+  applyTheme();
+  if (old && old.cols === cfg.cols && old.rows === cfg.rows && old.pages[page] && $("grid").children.length) patch(old.pages[page].buttons);
+  else render(old ? 0 : 1);
+  checkAppUpdate(); return true;
 }
 
 function applyTheme() {
   const t = Object.assign({ bg: "#0b1016", accent: "#4fc3c7", radius: 18, gap: 14, labels: true, labelSize: 15, iconSize: 100,
-    bar: true, barNet: true, barClock: true, tabs: true }, cfg.theme || {});
-  const k = (t.iconSize || 100) / 100;
-  let css = ":root{--bg:" + t.bg + ";--accent:" + t.accent + ";--gap:" + (+t.gap) + "px;--radius:" + (+t.radius) + "px}" +
-    "html,body{background:" + t.bg + "}" +
-    ".btn .ic{font-size:calc(clamp(30px,7vh,64px)*" + k + ")}" +
-    ".btn .ic img{width:calc(clamp(36px,9vh,80px)*" + k + ");height:calc(clamp(36px,9vh,80px)*" + k + ")}" +
-    ".btn .lb{font-size:" + (+t.labelSize) + "px" + (t.labels ? "" : ";display:none") + "}";
-  if (!t.bar) css += "#bar{display:none}";
-  if (!t.barClock) css += "#clock{display:none}";
-  if (!t.tabs) css += "#tabs{display:none}";
-  let st = $("themeCss");
-  if (!st) { st = document.createElement("style"); st.id = "themeCss"; document.head.appendChild(st); }
-  st.textContent = css;
-  $("down").parentNode.style.display = t.barNet ? "" : "none";
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = t.bg;
+    bar: true, barNet: true, barClock: true, tabs: false }, cfg.theme || {});
+  dotsAlways = !!t.tabs;
+  const r = document.documentElement.style;
+  r.setProperty("--bg", t.bg); r.setProperty("--accent", t.accent); r.setProperty("--gap", (+t.gap) + "px");
+  r.setProperty("--radius", (+t.radius) + "px"); r.setProperty("--icon-scale", (t.iconSize || 100) / 100);
+  r.setProperty("--label-scale", (t.labelSize || 15) / 15);
+  document.body.classList.toggle("no-labels", !t.labels);
+  $("bar").style.display = t.bar ? "" : "none";
+  $("clock").style.display = t.barClock ? "" : "none";
+  $("netBox").style.display = t.barNet ? "" : "none";
+  document.body.style.background = t.bg;
+  let st = $("noLbl"); if (!st) { st = document.createElement("style"); st.id = "noLbl"; document.head.appendChild(st); }
+  st.textContent = t.labels ? "" : ".key .lb{display:none}";
 }
 
-function iconHtml(icon) {
-  if (!icon) return "";
-  if (/^(data:|https?:)/.test(icon)) return '<img src="' + icon.replace(/"/g, "&quot;") + '" alt="">';
-  const s = document.createElement("span"); s.textContent = icon; return s.innerHTML;
+function sizeKeys() {
+  const g = $("grid"); if (!cfg) return;
+  const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gap")) || 14;
+  const h = (g.clientHeight - gap * (cfg.rows - 1)) / cfg.rows, w = (g.clientWidth - gap * (cfg.cols - 1)) / cfg.cols;
+  g.style.setProperty("--u", Math.max(40, Math.min(h, w * 1.1)) + "px");
 }
-function esc(t) { const s = document.createElement("span"); s.textContent = t || ""; return s.innerHTML; }
 
-function render() {
+let dotsAlways = false, dotsT, pnameT;
+
+/** Dessine la page. intro = 1 : les touches entrent en vague (premier affichage). */
+function render(intro) {
   const g = $("grid");
   g.style.gridTemplateColumns = "repeat(" + cfg.cols + ", 1fr)";
   g.style.gridTemplateRows = "repeat(" + cfg.rows + ", 1fr)";
   g.innerHTML = "";
   const btns = cfg.pages[page].buttons;
   for (let i = 0; i < cfg.cols * cfg.rows; i++) {
-    const b = btns[i], el = document.createElement("div");
-    el.className = "btn" + (b ? "" : " empty") + (b && b.live ? " live" : "");
-    if (b) {
-      el.style.background = b.color || "#1b2530";
-      el.innerHTML = '<div class="ic">' + iconHtml(b.icon) + '</div>' +
-        (b.live ? '<div class="val" data-live="' + b.live + '">–</div><div class="sub" data-sub="' + b.live + '"></div><div class="gauge" data-gauge="' + b.live + '" style="width:0"></div>' : "") +
-        '<div class="lb">' + esc(b.label) + '</div>';
-      bindPress(el, i, b);
-    }
+    const el = document.createElement("div");
+    ODKeys.render(el, btns[i], ctxFor(i));
+    el.dataset.i = i;
+    if (intro && btns[i]) { el.classList.add("k-in"); el.style.animationDelay = (0.9 + ((i % cfg.cols) + Math.floor(i / cfg.cols)) * 0.045) + "s"; }
     g.appendChild(el);
   }
-  const tabs = $("tabs"); tabs.innerHTML = "";
-  if (cfg.pages.length > 1) cfg.pages.forEach((p, i) => {
-    const t = document.createElement("button"); t.textContent = p.name; t.className = i === page ? "on" : "";
-    t.onclick = () => goPage(i); tabs.appendChild(t);
-  });
-  if (stats) updateLive();
+  sizeKeys();
+  drawDots();
 }
 
-function goPage(i) { page = i; LS.setItem("opendeck_page", i); render(); }
+/** Applique une nouvelle configuration touche par touche : apparition, disparition ou pulsation. */
+function patch(oldBtns) {
+  const g = $("grid"), btns = cfg.pages[page].buttons;
+  for (let i = 0; i < g.children.length; i++) {
+    const el = g.children[i], a = JSON.stringify(oldBtns[i] || null), b = JSON.stringify(btns[i] || null);
+    if (a === b) continue;
+    if (!btns[i]) {                                               // supprimée
+      el.classList.add("k-out");
+      setTimeout(() => { if (!cfg.pages[page].buttons[i]) { ODKeys.render(el, null, ctxFor(i)); el.dataset.i = i; } }, 260);
+    } else {
+      ODKeys.render(el, btns[i], ctxFor(i)); el.dataset.i = i;
+      el.classList.add(oldBtns[i] ? "k-chg" : "k-in");             // modifiée ou ajoutée
+    }
+  }
+  drawDots();
+}
+window.addEventListener("resize", sizeKeys);
 
-/* ---------- appuis ---------- */
-function bindPress(el, i, b) {
-  const down = (e) => { e.preventDefault(); el.classList.add("down"); };
-  const up = (e) => { e.preventDefault(); if (!el.classList.contains("down")) return; el.classList.remove("down"); trigger(el, i, b); };
-  el.addEventListener("touchstart", down, { passive: false });
-  el.addEventListener("touchend", up);
-  el.addEventListener("touchcancel", () => el.classList.remove("down"));
-  el.addEventListener("mousedown", down);
-  el.addEventListener("mouseup", up);
-  el.addEventListener("mouseleave", () => el.classList.remove("down"));
+function drawDots() {
+  const d = $("dots"), n = cfg.pages.length;
+  d.style.display = n > 1 ? "" : "none";
+  d.innerHTML = cfg.pages.map((p, i) => "<i" + (i === page ? ' class="on"' : "") + "></i>").join("");
+  d.classList.remove("hide");
+  clearTimeout(dotsT);
+  if (!dotsAlways) dotsT = setTimeout(() => d.classList.add("hide"), 1800);
 }
 
-function trigger(el, i, b) {
-  const a = b.action || {};
-  if (a.type === "none") return;
+/** Change de page avec un glissement ; dir = 1 vers la droite (page suivante), -1 vers la gauche. */
+function goPage(i, dir) {
+  if (i === page || i < 0 || i >= cfg.pages.length) return snapBack();
+  dir = dir || (i > page ? 1 : -1);
+  const g = $("grid"), w = g.clientWidth + 40;
+  g.classList.add("anim");
+  g.style.transform = "translateX(" + (-dir * w) + "px)"; g.style.opacity = "0";
+  setTimeout(() => {
+    page = i; LS.setItem("opendeck_page", i);
+    g.classList.remove("anim");
+    g.style.transform = "translateX(" + (dir * w * .6) + "px)";
+    render();
+    void g.offsetWidth;
+    g.classList.add("anim");
+    g.style.transform = ""; g.style.opacity = "";
+    const pn = $("pname"); pn.textContent = cfg.pages[i].name; pn.classList.add("show");
+    clearTimeout(pnameT); pnameT = setTimeout(() => pn.classList.remove("show"), 700);
+  }, 200);
+}
+function snapBack() { const g = $("grid"); g.classList.add("anim"); g.style.transform = ""; g.style.opacity = ""; }
+
+/* ---------- gestes : appui sur une touche, ou glissement horizontal pour changer de page ---------- */
+let gx = 0, gy = 0, gt = 0, gKey = null, swiping = false, gActive = false;
+function keyAt(target) { const k = target.closest && target.closest(".key"); return k && !k.classList.contains("empty") ? k : null; }
+function gStart(x, y, target) {
+  gActive = true; gx = x; gy = y; gt = Date.now(); swiping = false;
+  gKey = keyAt(target); if (gKey) gKey.classList.add("down");
+  $("grid").classList.remove("anim");
+}
+function gMove(x, y) {
+  if (!gActive) return;
+  const dx = x - gx, dy = y - gy;
+  if (!swiping && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.2 && cfg.pages.length > 1) {
+    swiping = true; if (gKey) gKey.classList.remove("down"); gKey = null;
+    $("dots").classList.remove("hide");
+  }
+  if (swiping) {
+    const edge = (dx > 0 && page === 0) || (dx < 0 && page === cfg.pages.length - 1);
+    $("grid").style.transform = "translateX(" + (edge ? dx * .3 : dx) + "px)";
+  } else if (gKey && Math.hypot(dx, dy) > 24) { gKey.classList.remove("down"); gKey = null; }
+}
+function gEnd(x) {
+  if (!gActive) return; gActive = false;
+  if (swiping) {
+    const dx = x - gx, v = Math.abs(dx) / Math.max(1, Date.now() - gt), w = $("grid").clientWidth;
+    if (Math.abs(dx) > w * .18 || v > .5) goPage(page + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); else snapBack();
+    if (!dotsAlways) { clearTimeout(dotsT); dotsT = setTimeout(() => $("dots").classList.add("hide"), 1800); }
+    return;
+  }
+  if (gKey) { const k = gKey; gKey = null; k.classList.remove("down"); trigger(k, +k.dataset.i); }
+}
+const G = $("grid");
+G.addEventListener("touchstart", (e) => { e.preventDefault(); const t = e.touches[0]; gStart(t.clientX, t.clientY, e.target); }, { passive: false });
+G.addEventListener("touchmove", (e) => { e.preventDefault(); const t = e.touches[0]; gMove(t.clientX, t.clientY); }, { passive: false });
+G.addEventListener("touchend", (e) => { const t = e.changedTouches[0]; gEnd(t.clientX); });
+G.addEventListener("touchcancel", () => { gActive = false; if (gKey) gKey.classList.remove("down"); snapBack(); });
+G.addEventListener("mousedown", (e) => gStart(e.clientX, e.clientY, e.target));
+window.addEventListener("mousemove", (e) => gMove(e.clientX, e.clientY));
+window.addEventListener("mouseup", (e) => gEnd(e.clientX));
+window.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") goPage(page + 1, 1); if (e.key === "ArrowLeft") goPage(page - 1, -1); });
+
+function trigger(el, i) {
+  const b = cfg.pages[page].buttons[i], a = b.action || {};
   if (navigator.vibrate) navigator.vibrate(12);
-  if (a.type === "page") { if (a.page >= 0 && a.page < cfg.pages.length) goPage(+a.page); return; }
+  if (a.type === "page" && !b.toggle) { if (a.page >= 0 && a.page < cfg.pages.length) goPage(+a.page); return; }
+  if (a.type === "none" && !b.toggle) return;
   if (b.confirm) return askConfirm(b.label, () => press(el, i));
   press(el, i);
 }
@@ -236,8 +267,9 @@ function trigger(el, i, b) {
 async function press(el, i) {
   try {
     const r = await api("/api/press", { method: "POST", body: JSON.stringify({ page, index: i }) });
-    const j = await r.json();
     if (r.status === 401) return showPair();
+    const j = await r.json();
+    if (j.state !== undefined) { live.toggles = live.toggles || {}; live.toggles[page + ":" + i] = j.state; ODKeys.update(el, cfg.pages[page].buttons[i], ctxFor(i)); }
     flash(el, j.ok); if (!j.ok) toast(j.error || "Erreur");
   } catch (e) { flash(el, false); toast("PC injoignable"); }
 }
@@ -248,37 +280,18 @@ function askConfirm(label, cb) { $("cTitle").textContent = "« " + label + " » 
 $("cNo").onclick = () => $("confirm").classList.remove("show");
 $("cYes").onclick = () => { $("confirm").classList.remove("show"); if (confirmCb) confirmCb(); };
 
-/* ---------- infos du PC ---------- */
-function liveValue(kind) {
-  const s = stats; if (!s) return ["–", "", 0];
-  switch (kind) {
-    case "cpu": return [Math.round(s.cpu) + " %", "processeur", s.cpu];
-    case "ram": return [nf1.format(s.ram.used / 1073741824) + " Go", "sur " + nf1.format(s.ram.total / 1073741824) + " Go", s.ram.percent];
-    case "disk": return s.disk ? [Math.round(s.disk.percent) + " %", bytes(s.disk.total - s.disk.used) + " libres", s.disk.percent] : ["–", "", 0];
-    case "net": return ["↓ " + rate(s.net.down), "↑ " + rate(s.net.up), 0];
-    case "time": { const d = new Date(); return [d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
-      d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }), 0]; }
-    case "uptime": return [dur(s.uptime), "depuis le démarrage", 0];
-    case "gpu": return s.gpu ? [Math.round(s.gpu.util) + " %", Math.round(s.gpu.temp) + " °C", s.gpu.util] : ["–", "pas de GPU NVIDIA", 0];
-    case "battery": return s.battery ? [Math.round(s.battery.percent) + " %", s.battery.plugged ? "sur secteur" : "sur batterie", s.battery.percent] : ["–", "pas de batterie", 0];
-  }
-  return ["–", "", 0];
-}
+/* ---------- état en direct ---------- */
 function updateLive() {
-  document.querySelectorAll("[data-live]").forEach((el) => {
-    const k = el.dataset.live, [v, sub, pct] = liveValue(k);
-    el.textContent = v;
-    const s = el.parentNode.querySelector("[data-sub]"); if (s) s.textContent = sub;
-    const g = el.parentNode.querySelector("[data-gauge]"); if (g) g.style.width = Math.min(100, pct) + "%";
-  });
-}
-function updateBar() {
-  const s = stats; if (!s) return;
+  if (!cfg) return;
+  const g = $("grid").children, btns = cfg.pages[page].buttons;
+  for (let i = 0; i < g.length; i++) if (btns[i]) ODKeys.update(g[i], btns[i], ctxFor(i));
+  const s = live.stats; if (!s) return;
   $("host").textContent = s.host;
   $("cpu").textContent = Math.round(s.cpu) + " %"; $("cpuBar").style.width = s.cpu + "%";
   $("ram").textContent = Math.round(s.ram.percent) + " %"; $("ramBar").style.width = s.ram.percent + "%";
-  $("down").textContent = rate(s.net.down); $("up").textContent = rate(s.net.up);
+  $("down").textContent = bytes(s.net.down) + "/s"; $("up").textContent = bytes(s.net.up) + "/s";
   if (s.gpu) { $("gpuBox").style.display = ""; $("gpu").textContent = Math.round(s.gpu.util) + " % · " + Math.round(s.gpu.temp) + " °C"; }
+  $("livePill").style.display = live.obs && live.obs.streaming ? "" : "none";
 }
 function tickClock() { $("clock").textContent = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); }
 setInterval(tickClock, 1000); tickClock();
@@ -287,49 +300,47 @@ function connect() {
   if (es) es.close();
   es = new EventSource("/api/events?token=" + encodeURIComponent(token));
   es.onmessage = (e) => {
-    const d = JSON.parse(e.data); stats = d.stats; $("dot").classList.add("on"); lastSeen = Date.now();
-    updateBar(); updateLive();
-    if (d.revision !== revision) loadConfig();
+    live = JSON.parse(e.data); $("dot").classList.add("on"); lastSeen = Date.now();
+    if (live.revision !== revision) loadConfig(); else updateLive();
   };
   es.onerror = () => { $("dot").classList.remove("on"); $("host").textContent = "PC injoignable…"; };
 }
-
 /* Le PC ne répond plus depuis 10 s (éteint, IP changée…) : l'appli relance la recherche automatique. */
-let lastSeen = Date.now();
 setInterval(() => {
-  if (window.OpenDeckApp && window.OpenDeckApp.reconnect && Date.now() - lastSeen > 10000) {
-    lastSeen = Date.now(); window.OpenDeckApp.reconnect();
-  }
+  if (window.OpenDeckApp && window.OpenDeckApp.reconnect && Date.now() - lastSeen > 10000) { lastSeen = Date.now(); window.OpenDeckApp.reconnect(); }
 }, 2000);
+
+/* ---------- mise à jour de l'appli tablette (APK fourni par le PC) ---------- */
+async function checkAppUpdate() {
+  if (!window.OpenDeckApp) return;
+  try {
+    const a = await (await api("/api/app")).json(), have = window.OpenDeckApp.versionCode(), b = $("upd");
+    if (a.url && a.versionCode > have) {
+      b.textContent = "⬆ Mettre à jour l'appli (v" + a.versionName + ")"; b.style.display = "";
+      b.onclick = () => window.OpenDeckApp.install(a.url + "?token=" + encodeURIComponent(token));
+    } else b.style.display = "none";
+  } catch (e) { }
+}
 
 /* ---------- appairage ---------- */
 let pin = "";
-function showPair() {
-  if (es) { es.close(); es = null; }
-  pin = ""; $("pin").textContent = ""; $("pair").classList.add("show");
-}
-(function buildPad() {
-  const pad = $("pad");
-  [1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].forEach((k) => {
-    const b = document.createElement("button"); b.textContent = k;
-    if (k === "") { b.style.visibility = "hidden"; }
-    b.onclick = () => { if (k === "⌫") pin = pin.slice(0, -1); else if (pin.length < 6) pin += k; $("pin").textContent = pin; };
-    pad.appendChild(b);
-  });
-})();
+function showPair() { ODSplash.hide(); if (es) { es.close(); es = null; } pin = ""; $("pin").textContent = ""; $("pair").classList.add("show"); }
+[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].forEach((k) => {
+  const b = document.createElement("button"); b.textContent = k; if (k === "") b.style.visibility = "hidden";
+  b.onclick = () => { if (k === "⌫") pin = pin.slice(0, -1); else if (pin.length < 6) pin += k; $("pin").textContent = pin; };
+  $("pad").appendChild(b);
+});
 $("pClear").onclick = () => { pin = ""; $("pin").textContent = ""; };
 $("pOk").onclick = async () => {
   const r = await fetch("/api/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) });
   const j = await r.json();
   if (!j.ok) { toast("Code incorrect"); pin = ""; $("pin").textContent = ""; return; }
-  token = j.token; LS.setItem("opendeck_token", token); $("pair").classList.remove("show");
-  start();
+  token = j.token; LS.setItem("opendeck_token", token); $("pair").classList.remove("show"); start();
 };
-
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 
 async function start() {
-  try { if (await loadConfig()) connect(); }
+  try { if (await loadConfig()) { connect(); ODSplash.hide(); } }
   catch (e) { $("host").textContent = "PC injoignable…"; setTimeout(start, 3000); }
 }
 start();

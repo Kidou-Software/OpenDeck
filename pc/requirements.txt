@@ -1,0 +1,13 @@
+psutil
+pywebview
+pystray
+Pillow
+pycaw
+comtypes
+websocket-client
+winrt-runtime
+winrt-Windows.Media.Control
+winrt-Windows.Storage.Streams
+winrt-Windows.Foundation
+winrt-Windows.Foundation.Collections
+pyinstaller

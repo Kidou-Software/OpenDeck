@@ -25,6 +25,8 @@ from urllib.parse import urlparse
 
 import psutil
 
+import integrations
+
 VERSION = "1.0.0"
 UPDATE_REPO = os.environ.get("OPENDECK_REPO", "Kidou-Software/OpenDeck")   # dépôt GitHub qui publie les versions
 HTTP_PORT = 8765
@@ -117,11 +119,40 @@ class Config:
         self.revision += 1
 
     def public(self):
-        """Configuration sans les jetons d'appairage."""
+        """Configuration envoyée aux pupitres : sans jetons d'appairage ni réglages (mot de passe OBS…)."""
         with self.lock:
-            d = {k: v for k, v in self.data.items() if k != "tokens"}
+            d = {k: v for k, v in self.data.items() if k not in ("tokens", "settings", "device_id")}
             d["revision"] = self.revision
             return d
+
+    def settings(self):
+        s = self.data.get("settings") or {}
+        s.setdefault("obs", {"enabled": False, "host": "127.0.0.1", "port": 4455, "password": ""})
+        s.setdefault("pear", {"enabled": False, "host": "127.0.0.1", "port": 26538, "token": ""})
+        return s
+
+    def set_pear_token(self, token):
+        with self.lock:
+            s = self.settings()
+            s["pear"]["token"] = token
+            self.data["settings"] = s
+            self.save()
+
+    def set_settings(self, new):
+        with self.lock:
+            cur = self.settings()
+            obs = new.get("obs")
+            if isinstance(obs, dict):
+                cur["obs"] = {"enabled": bool(obs.get("enabled")), "host": str(obs.get("host") or "127.0.0.1")[:100],
+                              "port": int(obs.get("port") or 4455), "password": str(obs.get("password") or "")[:200]}
+            pear = new.get("pear")
+            if isinstance(pear, dict):
+                old = cur.get("pear", {})
+                cur["pear"] = {"enabled": bool(pear.get("enabled")), "host": str(pear.get("host") or "127.0.0.1")[:100],
+                               "port": int(pear.get("port") or 26538),
+                               "token": old.get("token", "") if (pear.get("host"), int(pear.get("port") or 26538)) == (old.get("host"), old.get("port")) else ""}
+            self.data["settings"] = cur
+            self.save()
 
     def update(self, new):
         with self.lock:
@@ -244,13 +275,51 @@ def do_system(op):
         raise ValueError("opération inconnue : %s" % op)
 
 
-def run_action(a):
+def run_action(a, depth=0):
     t = (a or {}).get("type", "none")
     if t in ("none", "page"):
         return "ok"
     if t == "media":
-        vk = MEDIA[a.get("key", "play_pause")]
-        _send([_key(vk), _key(vk, up=True)])
+        key = a.get("key", "play_pause")
+        # d'abord la session média active (Spotify, navigateur…), sinon la touche multimédia du clavier
+        if key in ("vol_up", "vol_down", "mute") or not (MEDIA_SESSION and MEDIA_SESSION.control(key)):
+            vk = MEDIA[key]
+            _send([_key(vk), _key(vk, up=True)])
+    elif t == "volume":
+        if not AUDIO or not AUDIO.ok:
+            raise RuntimeError("contrôle du volume indisponible")
+        if a.get("app"):
+            AUDIO.set_app(a["app"], a.get("op", "mute"), a.get("value", 50), a.get("step", 5))
+        else:
+            AUDIO.set_master(a.get("op", "mute"), a.get("value", 50), a.get("step", 5))
+    elif t == "obs":
+        if not OBS_I or not OBS_I.ok:
+            raise RuntimeError("module OBS indisponible")
+        OBS_I.action(a)
+    elif t == "pear":
+        if not PEAR:
+            raise RuntimeError("intégration Pear indisponible")
+        PEAR.action(a)
+    elif t == "sound":
+        SOUNDS.play(a.get("path", ""), a.get("volume", 100))
+    elif t == "sound_stop":
+        SOUNDS.stop_all()
+    elif t == "focus":
+        if not integrations.focus_window(exe=a.get("exe") or None, title=a.get("title") or None):
+            if a.get("launch"):
+                os.startfile(os.path.expandvars(a["launch"]))
+            else:
+                raise RuntimeError("fenêtre introuvable")
+    elif t == "http":
+        integrations.http_request(a.get("method", "GET"), a.get("url", ""), a.get("body", ""))
+    elif t == "multi":
+        if depth > 3:
+            raise RuntimeError("trop d'actions imbriquées")
+        for step in (a.get("steps") or [])[:30]:
+            delay = max(0, min(10000, int(step.get("delay", 0) or 0)))
+            if delay:
+                time.sleep(delay / 1000)
+            run_action(step.get("action"), depth + 1)
     elif t == "hotkey":
         do_hotkey(a.get("keys", ""))
     elif t == "text":
@@ -346,6 +415,28 @@ class Stats:
 
 
 STATS = None
+MEDIA_SESSION = AUDIO = OBS_I = PEAR = None
+SOUNDS = integrations.Sounds()
+TOGGLES = {}            # (page, index) -> état des boutons à deux états
+
+
+def live_state():
+    """Ce que la tablette affiche en direct : infos du PC, morceau en cours, volume, OBS, boutons à deux états."""
+    d = {"stats": STATS.get(), "revision": CONFIG.revision,
+         "toggles": {"%d:%d" % k: v for k, v in TOGGLES.items() if v}}
+    pear_on = PEAR is not None and CONFIG.settings().get("pear", {}).get("enabled")
+    pm = PEAR.get() if pear_on else {"available": False}
+    if pm.get("available"):
+        d["media"] = pm                                   # Pear joue : ses infos sont plus riches
+    elif MEDIA_SESSION and MEDIA_SESSION.ok:
+        d["media"] = MEDIA_SESSION.get()
+    if pear_on:
+        d["pear"] = PEAR.status
+    if AUDIO and AUDIO.ok:
+        d["volume"] = AUDIO.master()
+    if OBS_I and OBS_I.ok and CONFIG.settings().get("obs", {}).get("enabled"):
+        d["obs"] = OBS_I.status
+    return d
 
 # ---------------------------------------------------------------------------------------------
 # Mises à jour (GitHub Releases) : exe du PC + APK de la tablette
@@ -388,7 +479,7 @@ class Updater:
             assets = {a["name"]: a["browser_download_url"] for a in rel.get("assets", [])}
             latest = rel.get("tag_name", "")
             with self.lock:
-                self.exe_url, self.apk_url = assets.get("OpenDeck.exe"), assets.get("OpenDeck.apk")
+                self.setup_url, self.apk_url = assets.get("OpenDeck-Setup.exe"), assets.get("OpenDeck.apk")
                 self.info.update(latest=latest.lstrip("vV"), available=vtuple(latest) > vtuple(VERSION),
                                  notes=(rel.get("body") or "")[:4000], url=rel.get("html_url"),
                                  checked=time.strftime("%H:%M"), error=None)
@@ -439,18 +530,20 @@ class Updater:
     def install(self):
         if not self.info["frozen"]:
             raise RuntimeError("version lancée depuis les sources : mets à jour avec « git pull »")
-        if not self.exe_url or not self.info["available"]:
+        if not self.setup_url or not self.info["available"]:
             raise RuntimeError("aucune mise à jour disponible")
         self.installing = True
-        cur = sys.executable
-        new = os.path.join(os.environ.get("TEMP", APP_DIR), "OpenDeck-new.exe")
-        with self._get(self.exe_url, timeout=300) as r, open(new, "wb") as f:
+        tmp = os.environ.get("TEMP", APP_DIR)
+        setup = os.path.join(tmp, "OpenDeck-Setup-%s.exe" % self.info["latest"])
+        with self._get(self.setup_url, timeout=600) as r, open(setup + ".part", "wb") as f:
             shutil.copyfileobj(r, f)
-        bat = os.path.join(os.environ.get("TEMP", APP_DIR), "opendeck-update.bat")
+        os.replace(setup + ".part", setup)
+        # Attend la fermeture d'OpenDeck, puis installe en silence ; l'installateur relance OpenDeck à la fin.
+        bat = os.path.join(tmp, "opendeck-update.bat")
         with open(bat, "w", encoding="mbcs") as f:
-            f.write('@echo off\r\n:wait\r\ntimeout /t 1 /nobreak >nul\r\n'
-                    'move /y "%s" "%s" >nul 2>&1 || goto wait\r\nstart "" "%s"\r\ndel "%%~f0"\r\n' % (new, cur, cur))
-        subprocess.Popen(["cmd", "/c", bat], creationflags=0x00000008 | 0x00000200, close_fds=True)
+            f.write('@echo off\r\n:wait\r\ntasklist /FI "PID eq %d" | find "%d" >nul && (timeout /t 1 /nobreak >nul & goto wait)\r\n'
+                    '"%s" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART\r\ndel "%s"\r\ndel "%%~f0"\r\n' % (os.getpid(), os.getpid(), setup, setup))
+        subprocess.Popen(["cmd", "/c", bat], creationflags=0x00000008 | 0x00000200 | 0x08000000, close_fds=True)
         threading.Timer(1.0, lambda: os._exit(0)).start()
 
     def get(self):
@@ -546,6 +639,33 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(STATS.get()) if self.authorized() else self.deny()
         elif p == "/api/events":
             self.events() if self.authorized() else self.deny()
+        elif p == "/api/media/art":
+            if not self.authorized():
+                return self.deny()
+            pear_on = PEAR is not None and CONFIG.settings().get("pear", {}).get("enabled") and PEAR.get().get("available")
+            art = PEAR.get_art() if pear_on else (MEDIA_SESSION.get_art() if MEDIA_SESSION else None)
+            if not art:
+                return self.send_error(404)
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png" if art[:4] == b"\x89PNG" else "image/jpeg")
+            self.send_header("Content-Length", str(len(art)))
+            self.send_header("Cache-Control", "max-age=3600")
+            self.end_headers()
+            self.wfile.write(art)
+        elif p == "/api/settings" and self.is_local:
+            s = CONFIG.settings()
+            s = dict(s, pear=dict(s.get("pear", {}), token=bool(s.get("pear", {}).get("token"))))
+            self.send_json(dict(s, obs_status=OBS_I.status if OBS_I else None, obs_error=OBS_I.error if OBS_I else None,
+                                pear_status=PEAR.status if PEAR else None, pear_error=PEAR.error if PEAR else None,
+                                integrations={"media": bool(MEDIA_SESSION and MEDIA_SESSION.ok), "audio": bool(AUDIO and AUDIO.ok),
+                                              "obs": bool(OBS_I and OBS_I.ok)}))
+        elif p == "/api/audio/apps" and self.is_local:
+            self.send_json({"apps": AUDIO.apps() if AUDIO else []})
+        elif p in ("/api/obs/scenes", "/api/obs/inputs") and self.is_local:
+            try:
+                self.send_json({"ok": True, "items": OBS_I.scenes() if p.endswith("scenes") else OBS_I.inputs()})
+            except Exception as e:
+                self.send_json({"ok": False, "error": str(e)})
         elif p == "/api/update" and self.is_local:
             self.send_json(UPDATER.get())
         elif p == "/api/app":
@@ -588,9 +708,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.deny()
             try:
                 page = CONFIG.data["pages"][int(body.get("page", 0))]
-                btn = page["buttons"][int(body.get("index", 0))]
+                pi, bi = int(body.get("page", 0)), int(body.get("index", 0))
+                btn = page["buttons"][bi]
                 if not btn:
                     raise ValueError("bouton vide")
+                if btn.get("toggle"):
+                    on = TOGGLES.get((pi, bi), False)
+                    run_action(btn.get("action2") if on and btn.get("action2") else btn.get("action"))
+                    TOGGLES[(pi, bi)] = not on
+                    return self.send_json({"ok": True, "state": not on})
                 run_action(btn.get("action"))
                 return self.send_json({"ok": True})
             except Exception as e:
@@ -611,6 +737,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "error": str(e)}, 400)
         if p == "/api/unpair":
             CONFIG.clear_tokens()
+            return self.send_json({"ok": True})
+        if p == "/api/settings":
+            CONFIG.set_settings(body)
+            if OBS_I:
+                OBS_I.ws = None                     # reconnexion avec les nouveaux réglages
+            return self.send_json({"ok": True})
+        if p == "/api/pear/connect":
+            try:
+                PEAR.authorize()
+                return self.send_json({"ok": True})
+            except Exception as e:
+                return self.send_json({"ok": False, "error": "Pear injoignable ou accès refusé (%s)" % e})
+        if p == "/api/show":
+            if SHOW_WINDOW:
+                SHOW_WINDOW()
             return self.send_json({"ok": True})
         if p == "/api/update/check":
             UPDATER.check()
@@ -634,7 +775,7 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
         try:
             while True:
-                payload = {"stats": STATS.get(), "revision": CONFIG.revision}
+                payload = live_state()
                 self.wfile.write(("data: %s\n\n" % json.dumps(payload, ensure_ascii=False)).encode("utf-8"))
                 self.wfile.flush()
                 time.sleep(1)
@@ -696,32 +837,49 @@ def adb_loop():
         time.sleep(5)
 
 
-def main():
-    global CONFIG, STATS, UPDATER
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
+SHOW_WINDOW = None      # fourni par l'interface graphique (app.py) pour réafficher la fenêtre
+
+
+def start_server():
+    """Démarre le serveur et les intégrations en arrière-plan. Renvoie le serveur HTTP, ou None si OpenDeck tourne déjà."""
+    global CONFIG, STATS, UPDATER, MEDIA_SESSION, AUDIO, OBS_I, PEAR
     CONFIG = Config()
-    STATS = Stats()
     try:
         httpd = ThreadingHTTPServer(("0.0.0.0", HTTP_PORT), Handler)
     except OSError:
+        return None
+    httpd.daemon_threads = True
+    STATS = Stats()
+    UPDATER = Updater()
+    MEDIA_SESSION = integrations.Media()
+    AUDIO = integrations.Audio()
+    OBS_I = integrations.OBS(lambda: CONFIG.settings().get("obs", {}))
+    PEAR = integrations.Pear(lambda: CONFIG.settings().get("pear", {}), CONFIG.set_pear_token)
+    threading.Thread(target=discovery_loop, daemon=True).start()
+    threading.Thread(target=adb_loop, daemon=True).start()
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+def main():
+    """Mode console (sans fenêtre) : python opendeck.py [--no-browser]."""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
+    if not start_server():
         print("OpenDeck tourne déjà (port %d occupé). Ouverture de l'éditeur." % HTTP_PORT)
         webbrowser.open("http://localhost:%d/editor" % HTTP_PORT)
         return
-    httpd.daemon_threads = True
-    UPDATER = Updater()
-    threading.Thread(target=discovery_loop, daemon=True).start()
-    threading.Thread(target=adb_loop, daemon=True).start()
     print("OpenDeck %s" % VERSION)
     print("  Éditeur  : http://localhost:%d/editor" % HTTP_PORT)
     for ip in local_ips():
-        print("  OpenDeck  : http://%s:%d/deck" % (ip, HTTP_PORT))
+        print("  Pupitre  : http://%s:%d/deck" % (ip, HTTP_PORT))
     print("  Code d'appairage : %s" % PAIR_PIN)
     print("  Configuration : %s" % CONFIG_FILE)
     if "--no-browser" not in sys.argv:
         threading.Timer(1.0, lambda: webbrowser.open("http://localhost:%d/editor" % HTTP_PORT)).start()
     try:
-        httpd.serve_forever()
+        while True:
+            time.sleep(3600)
     except KeyboardInterrupt:
         pass
 

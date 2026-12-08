@@ -20,3 +20,10 @@ desktop.ini
 
 # Mot de passe de la clé de signature
 keystore.pass
+
+# Copiés depuis pc/web au moment du build
+android/assets/brand.css
+android/assets/brand.js
+
+# Guide PDF généré
+docs/*.pdf

@@ -4,18 +4,34 @@
 Des boutons tactiles entièrement personnalisables : contrôle multimédia, raccourcis clavier, lancement de programmes,
 commandes, sites web, verrouillage/veille… avec les infos du PC (processeur, mémoire, réseau, disque, GPU) en direct.
 
+- 🎛️ **Intégrations** : morceau en cours avec pochette (Spotify, navigateurs…), YouTube Music via [Pear Desktop](https://github.com/pear-devs/pear-desktop), OBS Studio, Discord, volume par application, effets sonores, webhooks.
 - 🖥️ **Un éditeur sur le PC** pour tout configurer : pages, grille, boutons, icônes (émoji ou image), couleurs, apparence.
 - 📱 **Une appli Android légère** (Android 7 et plus, même sur de vieilles tablettes) qui trouve le PC toute seule.
 - 🔌 **USB ou Wi-Fi** : par câble, rien à régler ; en Wi-Fi, la tablette détecte le PC et s'appaire avec un code.
 - 🌐 Le pupitre s'ouvre aussi dans **n'importe quel navigateur** (téléphone, autre PC) : `http://<ip-du-pc>:8765/deck`.
 - ⬆️ **Mises à jour intégrées** pour le PC et la tablette, depuis les [Releases](../../releases).
 
+📖 **[Guide complet](docs/GUIDE.md)** : installation, connexion, éditeur, intégrations (OBS, Pear, Discord…), dépannage. Aussi en PDF dans chaque release.
+
 ## Installation
 
-1. Télécharge `OpenDeck.exe` et `OpenDeck.apk` dans la dernière [Release](../../releases/latest).
-2. **PC** : lance `OpenDeck.exe`. L'éditeur s'ouvre dans le navigateur (`http://localhost:8765/editor`).
+1. Télécharge `OpenDeck-Setup.exe` et `OpenDeck.apk` dans la dernière [Release](../../releases/latest).
+2. **PC** : lance `OpenDeck-Setup.exe` (pas besoin des droits administrateur). OpenDeck s'ouvre dans sa fenêtre et reste ensuite dans la zone de notification.
    Au premier lancement, Windows demande d'autoriser OpenDeck sur le réseau : accepte pour les réseaux **privés** (nécessaire pour le Wi-Fi).
 3. **Tablette** : installe `OpenDeck.apk` (autorise les « sources inconnues »), puis ouvre l'appli.
+
+### ⚠️ Windows 11 : Smart App Control
+
+Sur Windows 11, **Smart App Control** (dans Sécurité Windows) bloque les applications qui ne sont pas signées par un certificat reconnu par Microsoft. OpenDeck n'est pas (encore) signé : si Smart App Control est **Activé**, l'installateur et OpenDeck seront bloqués (« Smart App Control a bloqué une application potentiellement dangereuse »).
+
+Il est souvent en mode **Évaluation** sur les PC neufs : Windows observe ton usage et peut ensuite passer **automatiquement** sur Activé. Pour installer OpenDeck :
+
+1. Ouvre **Sécurité Windows → Contrôle des applications et du navigateur → Paramètres de Smart App Control**.
+2. Choisis **Désactivé**, puis relance l'installateur.
+
+> Sur un Windows 11 **à jour** (mises à jour de 2026), Smart App Control peut être réactivé plus tard depuis le même écran. Sur les versions **plus anciennes**, le désactiver est **définitif** (le réactiver demandait de réinstaller Windows) : fais d'abord les mises à jour Windows si tu veux pouvoir revenir en arrière.
+
+Windows 10 n'a pas Smart App Control : rien à faire. Voir le [guide](docs/GUIDE.md#smart-app-control-windows-11) pour les détails.
 
 ### Connexion
 

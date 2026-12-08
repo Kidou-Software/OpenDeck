@@ -1,0 +1,59 @@
+/* OpenDeck — style des touches (pupitre et aperçu de l'éditeur).
+   --u = hauteur d'une touche en px (fixée par le script) : tout est proportionnel, l'aperçu est donc fidèle. */
+.key { --k-icon: 1; position: relative; border-radius: var(--radius, 18px); background: #1b2530; color: #eef2f5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u, 150px) * .05);
+  padding: calc(var(--u, 150px) * .06); overflow: hidden; box-shadow: inset 0 1px 0 #ffffff14, 0 4px 14px #0006;
+  transition: transform .09s ease, filter .09s ease, box-shadow .25s ease; contain: layout paint; }
+.key::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, #ffffff12, transparent 45%); }
+.key.empty { background: transparent !important; box-shadow: inset 0 0 0 2px #ffffff0a; }
+.key .ic { font-size: calc(var(--u, 150px) * .36 * var(--k-icon) * var(--icon-scale, 1)); line-height: 1; }
+.key .ic img { width: calc(var(--u, 150px) * .42 * var(--k-icon) * var(--icon-scale, 1)); height: calc(var(--u, 150px) * .42 * var(--k-icon) * var(--icon-scale, 1)); object-fit: contain; display: block; }
+.key .lb { font-size: calc(var(--u, 150px) * .105 * var(--label-scale, 1)); text-align: center; opacity: .95; line-height: 1.2;
+  overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; }
+.key.lbl-top { flex-direction: column-reverse; }
+.key.lbl-none .lb { display: none; }
+.key.live .ic { font-size: calc(var(--u, 150px) * .17 * var(--k-icon)); }
+.key.live .ic img { width: calc(var(--u, 150px) * .2); height: calc(var(--u, 150px) * .2); }
+.key .val { font-size: calc(var(--u, 150px) * .2); font-weight: 300; font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -.3px; }
+.key .sub { font-size: calc(var(--u, 150px) * .085); opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.key .gauge { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u, 150px) * .028); background: #ffffff10; }
+.key .gauge i { display: block; height: 100%; width: 0; background: var(--accent, #4fc3c7); transition: width .6s ease; }
+
+/* touche active : anneau lumineux */
+.key.on { box-shadow: inset 0 0 0 calc(var(--u, 150px) * .022) var(--accent, #4fc3c7), 0 0 calc(var(--u, 150px) * .16) -2px var(--accent, #4fc3c7); }
+.key .dot { position: absolute; top: calc(var(--u, 150px) * .08); right: calc(var(--u, 150px) * .08); width: calc(var(--u, 150px) * .07);
+  height: calc(var(--u, 150px) * .07); border-radius: 50%; background: #ffffff30; }
+.key.on .dot { background: #ff4d5e; box-shadow: 0 0 10px #ff4d5e; animation: key-blink 1.4s ease-in-out infinite; }
+.key.alert .val { color: #ff6b78; font-weight: 600; }
+@keyframes key-blink { 50% { opacity: .35; } }
+
+/* morceau en cours */
+.key.np { padding: 0; justify-content: flex-end; align-items: stretch; }
+.key .np-art { position: absolute; inset: 0; background: center/cover no-repeat; transition: opacity .4s; }
+.key .np-art:not([data-src]), .key .np-art[data-src=""] { background: radial-gradient(circle at 30% 20%, #ffffff18, transparent 60%); }
+.key .np-shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 25%, #000c 100%); }
+.key .np-txt { position: relative; padding: calc(var(--u, 150px) * .07) calc(var(--u, 150px) * .08) calc(var(--u, 150px) * .1); text-align: left; }
+.key .np-app { font-size: calc(var(--u, 150px) * .07); text-transform: uppercase; letter-spacing: 1px; opacity: .7; }
+.key .np-title { font-size: calc(var(--u, 150px) * .11); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.key .np-artist { font-size: calc(var(--u, 150px) * .085); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.key .np-bar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u, 150px) * .025); background: #ffffff22; }
+.key .np-bar i { display: block; height: 100%; width: 0; background: #fff; transition: width 1s linear; }
+.key .np-state { position: absolute; top: calc(var(--u, 150px) * .07); right: calc(var(--u, 150px) * .08); font-size: calc(var(--u, 150px) * .1);
+  width: calc(var(--u, 150px) * .22); height: calc(var(--u, 150px) * .22); border-radius: 50%; background: #0008;
+  display: flex; align-items: center; justify-content: center; }
+
+/* retour visuel des appuis */
+.key.down { transform: scale(.94); filter: brightness(1.2); }
+.key.flash-ok { animation: key-ok .5s; } .key.flash-err { animation: key-err .7s; }
+@keyframes key-ok { 0% { box-shadow: inset 0 0 0 3px #3ccf8e; } 100% { box-shadow: inset 0 0 0 0 transparent; } }
+@keyframes key-err { 0%, 60% { box-shadow: inset 0 0 0 3px #ff5d6c; } 100% { box-shadow: inset 0 0 0 0 transparent; } }
+
+/* animations : touche ajoutée, supprimée, modifiée ; entrée en vague au démarrage */
+.key.k-in { animation: k-in .42s cubic-bezier(.3, 1.45, .5, 1) both; }
+.key.k-out { animation: k-out .26s ease-in both; pointer-events: none; }
+.key.k-chg { animation: k-chg .45s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes k-in { from { opacity: 0; transform: scale(.45) rotate(-4deg); } to { opacity: 1; transform: none; } }
+@keyframes k-out { to { opacity: 0; transform: scale(.45) rotate(4deg); } }
+@keyframes k-chg { 0% { transform: scale(.9); filter: brightness(1.5); } 100% { transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .key.k-in, .key.k-out, .key.k-chg { animation-duration: .01s; } }

@@ -8,9 +8,11 @@ BT="$SDK/build-tools/36.0.0"
 JAR="$SDK/platforms/android-37.0/android.jar"
 rm -rf build && mkdir -p build/res build/classes build/dex
 
+# écran de recherche : même animation que le PC (fichiers partagés copiés depuis pc/web)
+cp ../pc/web/brand.css ../pc/web/brand.js assets/
 "$BT/aapt2" compile --dir res -o build/res/res.zip
 "$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml --min-sdk-version 24 --target-sdk-version 25 \
-    -o build/base.apk build/res/res.zip --java build/gen
+    -A assets -o build/base.apk build/res/res.zip --java build/gen
 javac -encoding UTF-8 --release 8 -nowarn -classpath "$JAR" -d build/classes \
     $(find build/gen src -name '*.java')
 "$BT/d8.bat" --min-api 24 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')

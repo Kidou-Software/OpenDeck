@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="brand.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1016; color: #eef2f5; font-family: system-ui, Roboto, sans-serif; overflow: hidden; user-select: none; }
+  .od-splash { position: absolute; }                      /* reste affiché : c'est l'écran de recherche */
+  #panel { position: fixed; z-index: 10000; left: 0; right: 0; bottom: 12%; text-align: center; opacity: 0; transition: opacity .5s ease; }
+  #panel.show { opacity: 1; }
+  #st { color: #4fc3c7; font-size: 20px; margin-bottom: 6px; }
+  #sub { color: #8a97a3; font-size: 15px; padding: 0 60px; min-height: 22px; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid #4fc3c755; border-top-color: #4fc3c7; border-radius: 50%; animation: sp 1s linear infinite; vertical-align: -2px; margin-right: 8px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  #manual, #choices { margin-top: 22px; display: none; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  input { background: #1c2632; border: 1px solid #ffffff22; color: #fff; border-radius: 12px; padding: 13px 16px; font-size: 17px; width: 300px; outline: none; }
+  input:focus { border-color: #4fc3c7; }
+  button { -webkit-appearance: none; border: 0; border-radius: 12px; padding: 13px 22px; font-size: 16px; background: #4fc3c7; color: #062326; font-weight: 600; }
+  button.pc { background: #1c2632; color: #eef2f5; font-weight: 400; border: 1px solid #ffffff22; min-width: 300px; text-align: left; }
+  button.pc b { display: block; font-size: 17px; } button.pc span { color: #8a97a3; font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div id="st"><span class="spin"></span>Recherche du PC…</div>
+  <div id="sub">Lance OpenDeck sur le PC, puis branche la tablette en USB ou connecte-la au même Wi-Fi.</div>
+  <div id="choices"></div>
+  <div id="manual"><input id="host" placeholder="Adresse du PC (ex. 192.168.0.10)" inputmode="url"><button id="go">Connecter</button></div>
+</div>
+<script src="brand.js"></script>
+<script>
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var app = window.OpenDeckApp;
+  ODSplash.show();
+  setTimeout(function () { $("panel").classList.add("show"); }, 1300);
+
+  /* appelées par l'appli Android */
+  window.setStatus = function (title, sub, busy) {
+    $("st").innerHTML = (busy === false ? "" : '<span class="spin"></span>') + title.replace(/</g, "&lt;");
+    if (sub != null) $("sub").textContent = sub;
+  };
+  window.showManual = function (on, value) {
+    $("manual").style.display = on ? "flex" : "none";
+    if (value && !$("host").value) $("host").value = value;
+  };
+  window.showChoices = function (list) {
+    var box = $("choices"); box.innerHTML = ""; box.style.display = list.length ? "flex" : "none";
+    list.forEach(function (pc, i) {
+      var b = document.createElement("button"); b.className = "pc";
+      b.innerHTML = "<b></b><span></span>"; b.firstChild.textContent = pc.host; b.lastChild.textContent = pc.ip;
+      b.onclick = function () { app.choose(i); };
+      box.appendChild(b);
+    });
+  };
+  function go() { var h = $("host").value.trim(); if (h) app.connectManual(h); }
+  $("go").onclick = go;
+  $("host").onkeydown = function (e) { if (e.key === "Enter") go(); };
+  if (app && app.splashReady) app.splashReady();
+</script>
+</body>
+</html>

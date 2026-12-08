@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Logo OpenDeck : grille 3×3 de touches (mêmes couleurs que l'animation et l'icône Windows). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp" android:height="48dp"
     android:viewportWidth="48" android:viewportHeight="48">
-    <path android:fillColor="#FF0B1016" android:pathData="M10,4h28a6,6 0,0 1,6 6v28a6,6 0,0 1,-6 6h-28a6,6 0,0 1,-6 -6v-28a6,6 0,0 1,6 -6z" />
-    <path android:fillColor="#FF4FC3C7" android:pathData="M10,10h8v8h-8z" />
-    <path android:fillColor="#FF3A2F55" android:pathData="M20,10h8v8h-8z" />
-    <path android:fillColor="#FF2B3A55" android:pathData="M30,10h8v8h-8z" />
-    <path android:fillColor="#FF2B3A55" android:pathData="M10,20h8v8h-8z" />
-    <path android:fillColor="#FF4FC3C7" android:pathData="M20,20h8v8h-8z" />
-    <path android:fillColor="#FF3A2F55" android:pathData="M30,20h8v8h-8z" />
-    <path android:fillColor="#FF553A2F" android:pathData="M10,30h8v8h-8z" />
-    <path android:fillColor="#FF2B3A55" android:pathData="M20,30h8v8h-8z" />
-    <path android:fillColor="#FF4FC3C7" android:pathData="M30,30h8v8h-8z" />
+    <path android:fillColor="#FF111A24" android:pathData="M11.5,0h25a11.5,11.5 0,0 1,11.5 11.5v25a11.5,11.5 0,0 1,-11.5 11.5h-25a11.5,11.5 0,0 1,-11.5 -11.5v-25a11.5,11.5 0,0 1,11.5 -11.5z" />
+    <path android:fillColor="#FF4FC3C7" android:pathData="M8.5,6.7h7.5a1.8,1.8 0,0 1,1.8 1.8v7.5a1.8,1.8 0,0 1,-1.8 1.8h-7.5a1.8,1.8 0,0 1,-1.8 -1.8v-7.5a1.8,1.8 0,0 1,1.8 -1.8z" />
+    <path android:fillColor="#FF5FB2D6" android:pathData="M20.25,6.7h7.5a1.8,1.8 0,0 1,1.8 1.8v7.5a1.8,1.8 0,0 1,-1.8 1.8h-7.5a1.8,1.8 0,0 1,-1.8 -1.8v-7.5a1.8,1.8 0,0 1,1.8 -1.8z" />
+    <path android:fillColor="#FF6EA0E4" android:pathData="M32,6.7h7.5a1.8,1.8 0,0 1,1.8 1.8v7.5a1.8,1.8 0,0 1,-1.8 1.8h-7.5a1.8,1.8 0,0 1,-1.8 -1.8v-7.5a1.8,1.8 0,0 1,1.8 -1.8z" />
+    <path android:fillColor="#FF5FB2D6" android:pathData="M8.5,18.45h7.5a1.8,1.8 0,0 1,1.8 1.8v7.5a1.8,1.8 0,0 1,-1.8 1.8h-7.5a1.8,1.8 0,0 1,-1.8 -1.8v-7.5a1.8,1.8 0,0 1,1.8 -1.8z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M20.25,18.45h7.5a1.8,1.8 0,0 1,1.8 1.8v7.5a1.8,1.8 0,0 1,-1.8 1.8h-7.5a1.8,1.8 0,0 1,-1.8 -1.8v-7.5a1.8,1.8 0,0 1,1.8 -1.8z" />
+    <path android:fillColor="#FF7D8EF0" android:pathData="M32,18.45h7.5a1.8,1.8 0,0 1,1.8 1.8v7.5a1.8,1.8 0,0 1,-1.8 1.8h-7.5a1.8,1.8 0,0 1,-1.8 -1.8v-7.5a1.8,1.8 0,0 1,1.8 -1.8z" />
+    <path android:fillColor="#FF6EA0E4" android:pathData="M8.5,30.2h7.5a1.8,1.8 0,0 1,1.8 1.8v7.5a1.8,1.8 0,0 1,-1.8 1.8h-7.5a1.8,1.8 0,0 1,-1.8 -1.8v-7.5a1.8,1.8 0,0 1,1.8 -1.8z" />
+    <path android:fillColor="#FF7D8EF0" android:pathData="M20.25,30.2h7.5a1.8,1.8 0,0 1,1.8 1.8v7.5a1.8,1.8 0,0 1,-1.8 1.8h-7.5a1.8,1.8 0,0 1,-1.8 -1.8v-7.5a1.8,1.8 0,0 1,1.8 -1.8z" />
+    <path android:fillColor="#FF8B5CF6" android:pathData="M32,30.2h7.5a1.8,1.8 0,0 1,1.8 1.8v7.5a1.8,1.8 0,0 1,-1.8 1.8h-7.5a1.8,1.8 0,0 1,-1.8 -1.8v-7.5a1.8,1.8 0,0 1,1.8 -1.8z" />
 </vector>
