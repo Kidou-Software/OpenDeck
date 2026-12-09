@@ -303,6 +303,6 @@ Pour repartir de zéro : quitte OpenDeck, supprime `config.json`, relance.
 ## 11. Pour les développeurs
 
 - Sources : [github.com/Kidou-Software/OpenDeck](https://github.com/Kidou-Software/OpenDeck), licence MIT.
-- PC : Python (serveur HTTP, intégrations), interface web (HTML/CSS/JS) affichée dans une fenêtre WebView2 (pywebview), icône de notification (pystray), empaqueté avec PyInstaller et Inno Setup.
+- PC : application native en Rust (Tauri 2) : serveur HTTP (axum), intégrations Windows (API WinRT et Core Audio), fenêtre WebView2 pour l'éditeur (HTML/CSS/JS), icône de notification. Un seul exe d'environ 11 Mo, installé par Inno Setup.
 - Android : une appli légère (WebView), compilée sans Gradle (`android/build.sh`).
 - Compiler : `sh build.sh` (voir le README pour les prérequis). Publier une version : `sh scripts/set-version.sh X.Y.Z`, compléter `CHANGELOG.md`, puis `sh scripts/release.sh`.

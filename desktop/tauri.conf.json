@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "OpenDeck",
+  "mainBinaryName": "OpenDeck",
+  "identifier": "com.kidousoftware.opendeck",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["icons/icon.ico"],
+    "publisher": "Kidou Software",
+    "copyright": "Kidou Software",
+    "shortDescription": "OpenDeck"
+  }
+}

@@ -1,5 +1,12 @@
 # Journal des versions
 
+## Prochaine version
+
+- **Application PC réécrite en Rust (Tauri 2)** : un seul exe de 11 Mo au lieu d'un dossier Python de 55 Mo,
+  démarrage instantané, moins de mémoire. Mêmes fonctions, même éditeur, la tablette n'a rien à changer.
+- L'adresse Wi-Fi affichée ignore les cartes réseau virtuelles (VirtualBox, Hyper-V…).
+- L'infobulle de l'icône près de l'horloge signale une mise à jour disponible.
+
 ## 1.1.0
 
 Grosse mise à jour : OpenDeck devient une vraie application Windows, avec des intégrations façon Stream Deck.

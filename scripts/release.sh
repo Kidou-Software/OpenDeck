@@ -4,7 +4,7 @@
 # Prérequis : GitHub CLI (gh) connecté avec « gh auth login ».
 set -e
 cd "$(dirname "$0")/.."
-V=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' pc/opendeck.py)
+V=$(sed -n 's/^version = "\(.*\)"/\1/p' desktop/Cargo.toml | head -1)
 grep -q "android:versionName=\"$V\"" android/AndroidManifest.xml || { echo "Version différente entre pc/ et android/ : lance scripts/set-version.sh"; exit 1; }
 grep -q "^## $V" CHANGELOG.md || { echo "Ajoute une section « ## $V » dans CHANGELOG.md"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "Il reste des modifications non commitées"; exit 1; }

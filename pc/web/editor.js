@@ -2,7 +2,12 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const esc = ODKeys.esc;
-const PY = () => window.pywebview && window.pywebview.api;       // fonctions natives (fenêtre OpenDeck)
+// fonctions natives de la fenêtre OpenDeck (Tauri), absentes dans un navigateur
+const TAURI_API = window.__TAURI__ && {
+  pick_file: (kind) => window.__TAURI__.core.invoke("pick_file", { kind }),
+  autostart: (on) => window.__TAURI__.core.invoke("autostart", { on: on === undefined ? null : !!on }),
+};
+const PY = () => TAURI_API || (window.pywebview && window.pywebview.api);
 let cfg = null, page = 0, sel = null, dirty = false, tab = "button", sideTab = "look", live = {}, settings = null;
 let obsLists = { scenes: null, inputs: null }, audioApps = null;
 ODSplash.show();

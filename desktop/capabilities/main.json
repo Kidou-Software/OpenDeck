@@ -1,0 +1,7 @@
+{
+  "identifier": "main",
+  "description": "Fenêtre de l'éditeur (servie par le serveur local d'OpenDeck)",
+  "windows": ["main"],
+  "remote": { "urls": ["http://localhost:8765/*", "http://127.0.0.1:8765/*"] },
+  "permissions": ["core:default", "allow-pick-file", "allow-autostart"]
+}

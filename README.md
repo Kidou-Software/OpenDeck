@@ -73,11 +73,11 @@ commande PowerShell / cmd, verrouillage / veille / redémarrage / arrêt, change
 
 ## Compiler depuis les sources
 
-Prérequis : Windows, Git Bash, JDK 17+, Android SDK (build-tools 36, plateforme android-37), Python 3.10+ avec `psutil` et `pyinstaller`.
+Prérequis : Windows, Git Bash, [Rust](https://rustup.rs) (stable, MSVC), JDK 17+, Android SDK (build-tools 36, plateforme android-37), Python 3 avec Pillow (icônes, guide PDF), Inno Setup 6.
 
 ```sh
-sh build.sh          # crée dist/OpenDeck.exe et dist/OpenDeck.apk
-python pc/opendeck.py # lance le serveur depuis les sources
+sh build.sh                      # crée dist/OpenDeck-Setup.exe et dist/OpenDeck.apk
+cd desktop && cargo run         # lance OpenDeck depuis les sources
 ```
 
 L'APK est signé avec `android/opendeck.keystore` et le mot de passe `android/keystore.pass` (créés au premier build, **non versionnés**).
@@ -86,7 +86,8 @@ Garde-le précieusement : les mises à jour de l'appli doivent être signées av
 ## Structure
 
 ```
-pc/            serveur Windows (Python) + interface web (pupitre et éditeur)
+desktop/       application Windows en Rust (Tauri 2) : serveur, intégrations, fenêtre, icône de notification
+pc/web/        interface web (pupitre et éditeur), intégrée à l'exe
 android/       appli tablette (WebView, sans Gradle)
 scripts/       changement de version et publication des releases
 build.sh       compilation complète

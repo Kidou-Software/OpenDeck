@@ -48,6 +48,10 @@ Name: "autostart"; Description: "Lancer OpenDeck au démarrage de Windows (recom
 [Files]
 Source: "..\dist\OpenDeck\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; restes de l'ancienne version Python (1.1.0 et avant)
+Type: filesandordirs; Name: "{app}\_internal"
+
 [Icons]
 Name: "{group}\OpenDeck"; Filename: "{app}\OpenDeck.exe"
 Name: "{group}\Désinstaller OpenDeck"; Filename: "{uninstallexe}"
