@@ -15,7 +15,7 @@ import markdown
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "OpenDeck-Guide.pdf"))
-VERSION = re.search(r'^VERSION = "(.+)"', open(os.path.join(ROOT, "pc", "opendeck.py"), encoding="utf-8").read(), re.M).group(1)
+VERSION = re.search(r'^version = "(.+)"', open(os.path.join(ROOT, "desktop", "Cargo.toml"), encoding="utf-8").read(), re.M).group(1)
 
 md = open(os.path.join(HERE, "GUIDE.md"), encoding="utf-8").read()
 md = md.split("\n", 1)[1]                                  # le titre est sur la couverture
