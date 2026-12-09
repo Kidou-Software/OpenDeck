@@ -1,11 +1,13 @@
 # Journal des versions
 
-## Prochaine version
+## 1.2.0
 
 - **Application PC réécrite en Rust (Tauri 2)** : un seul exe de 11 Mo au lieu d'un dossier Python de 55 Mo,
   démarrage instantané, moins de mémoire. Mêmes fonctions, même éditeur, la tablette n'a rien à changer.
 - L'adresse Wi-Fi affichée ignore les cartes réseau virtuelles (VirtualBox, Hyper-V…).
 - L'infobulle de l'icône près de l'horloge signale une mise à jour disponible.
+- **Depuis la 1.1.0 :** télécharge et lance `OpenDeck-Setup.exe` une fois à la main (le bouton de mise à jour de la 1.1.0
+  ne relance pas l'installation). Les mises à jour suivantes se feront toutes seules.
 
 ## 1.1.0
 
