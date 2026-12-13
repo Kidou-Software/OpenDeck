@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.2.1
+
+- Éditeur : le glisser-déposer remarche (actions de la bibliothèque vers les touches, déplacement des touches).
+- Raccourcis clavier : touches envoyées avec leur code physique et tenues un instant, pour que Discord et les jeux
+  les reconnaissent.
+- Discord : l'aide de l'éditeur explique comment régler les raccourcis globaux (micro, sourdine) pour qu'ils marchent
+  même quand Discord n'est pas au premier plan.
+
 ## 1.2.0
 
 - **Application PC réécrite en Rust (Tauri 2)** : un seul exe de 11 Mo au lieu d'un dossier Python de 55 Mo,

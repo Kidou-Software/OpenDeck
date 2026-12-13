@@ -312,7 +312,7 @@ function actionForm(box, a, onChange, nested) {
   if (a.type === "obs" && settings && !(settings.obs && settings.obs.enabled))
     box.appendChild(el('<div class="hint">⚠ OBS n\'est pas encore connecté : va dans ⚙️ Réglages (clique à côté de la grille).</div>'));
   if (a.type === "hotkey" && /^ctrl\+shift\+[md]$/.test(a.keys || ""))
-    box.appendChild(el('<div class="hint">Discord : vérifie que ce raccourci est réglé dans Paramètres → Raccourcis clavier de Discord.</div>'));
+    box.appendChild(el('<div class="hint">Discord : ce raccourci ne marche que si Discord est au premier plan, <b>sauf</b> si tu l\'ajoutes comme raccourci global : Discord → Paramètres → Raccourcis clavier → « Ajouter un raccourci » → action « Activer/désactiver le micro » (ou « la sourdine ») → clique sur « Enregistrer le raccourci » et appuie sur ce bouton de la tablette.</div>'));
 }
 
 /* ======================================================================================

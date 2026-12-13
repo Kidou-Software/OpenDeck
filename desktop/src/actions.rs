@@ -73,9 +73,14 @@ fn key(vk: u16, up: bool, scan: u16, unicode: bool) -> INPUT {
     INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
-            ki: KEYBDINPUT { wVk: VIRTUAL_KEY(if unicode { 0 } else { vk }), wScan: scan, dwFlags: f, time: 0, dwExtraInfo: 0 },
+            ki: KEYBDINPUT { wVk: VIRTUAL_KEY(if unicode { 0 } else { vk }), wScan: if unicode { scan } else { scan_code(vk) }, dwFlags: f, time: 0, dwExtraInfo: 0 },
         },
     }
+}
+
+/// Code de touche physique : certains programmes (Discord, jeux) ignorent les touches qui n'en ont pas.
+fn scan_code(vk: u16) -> u16 {
+    unsafe { MapVirtualKeyW(vk as u32, MAPVK_VK_TO_VSC) as u16 }
 }
 
 fn send(inputs: &[INPUT]) {
@@ -104,9 +109,16 @@ fn do_hotkey(keys: &str) -> Result<(), String> {
     if vks.is_empty() {
         return Err("raccourci vide".into());
     }
-    let mut v: Vec<INPUT> = vks.iter().map(|&k| key(k, false, 0, false)).collect();
-    v.extend(vks.iter().rev().map(|&k| key(k, true, 0, false)));
-    send(&v);
+    // touches enfoncées une à une puis tenues un instant : Discord et les jeux ratent les raccourcis instantanés
+    for &k in &vks {
+        send(&[key(k, false, 0, false)]);
+        std::thread::sleep(Duration::from_millis(15));
+    }
+    std::thread::sleep(Duration::from_millis(40));
+    for &k in vks.iter().rev() {
+        send(&[key(k, true, 0, false)]);
+        std::thread::sleep(Duration::from_millis(10));
+    }
     Ok(())
 }
 

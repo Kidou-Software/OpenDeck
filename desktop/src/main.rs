@@ -105,6 +105,8 @@ fn main() {
                 .visible(!minimized)
                 .center()
                 .data_directory(config::app_dir().join("webview"))
+                // sinon Tauri intercepte le glisser-déposer et celui de l'éditeur (touches, bibliothèque) ne marche plus
+                .disable_drag_drop_handler()
                 .build()?;
 
             let open = MenuItem::with_id(app, "open", "Ouvrir OpenDeck", true, None::<&str>)?;
